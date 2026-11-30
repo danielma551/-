@@ -51,17 +51,26 @@ async function newPage() {
 }
 
 function splitSentences(text, title) {
+  // 跟網站 import 工具：逐段處理，段與段之間插入 PARA_SEP；段內用同一個 regex 斷句
+  const paras = text.replace(/\r\n/g, '\n').split(/\n+/)
+    .map(s => s.trim())
+    .filter(s => s
+      && !(title && s === String(title).trim())
+      && !/^《.+》\s*[|｜]\s*.+解读/.test(s)
+      && !/^.{1,6}\s*亲述$/.test(s)
+      && !/^建议\s*WiFi/i.test(s)
+      && !/^\d+分\d+秒$/.test(s)
+      && !/\.mp3$/i.test(s))
   const out = []
-  for (const raw of text.replace(/\r\n/g, '\n').split('\n')) {
-    const line = raw.trim()
-    if (!line) continue
-    if (title && line === String(title).trim()) continue
-    if (/^《.+》\s*[|｜]\s*.+解读/.test(line)) continue
-    if (/^建议\s*WiFi/i.test(line)) continue
-    if (/^\d+分\d+秒$/.test(line)) continue
-    if (/\.mp3$/i.test(line)) continue
-    const parts = line.match(/[^。！？!?]+[。！？!?]?/g) || [line]
-    for (const p of parts) { const s = p.trim(); if (s.length > 0) out.push(s) }
+  for (const p of paras) {
+    const cleaned = p.replace(/\s+/g, ' ').trim()
+    if (!cleaned) continue
+    const re = /[^.!?。！？;；,，:：]+[.!?。！？;；,，:：]+/g
+    const s = cleaned.match(re) || [cleaned]
+    const ss = s.map(x => x.trim()).filter(x => x.length > 0)
+    if (!ss.length) continue
+    if (out.length) out.push(PARA_SEP)
+    out.push(...ss)
   }
   return out
 }
