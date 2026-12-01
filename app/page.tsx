@@ -293,8 +293,23 @@ export default function Home() {
     const added = reviewStorage.addMany([text], '手動筆記')
     setQuickNote('')
     setReviewDue(reviewStorage.stats().due)
+    if (added > 0) scheduleSync(1000)
     setQuickNoteMsg(added > 0 ? '已加入筆記 📝' : '呢條筆記已存在')
     setTimeout(() => setQuickNoteMsg(''), 2000)
+  }
+  const handleQuickPasteNote = async () => {
+    try {
+      const clip = (await navigator.clipboard.readText()).trim()
+      if (!clip) { setQuickNoteMsg('剪貼簿暫時冇文字'); setTimeout(() => setQuickNoteMsg(''), 2000); return }
+      const added = reviewStorage.addMany([clip], 'Gemini 對話')
+      setReviewDue(reviewStorage.stats().due)
+      if (added > 0) scheduleSync(1000)
+      setQuickNoteMsg(added > 0 ? '已從剪貼簿加入筆記 📝' : '呢條筆記已存在')
+      setTimeout(() => setQuickNoteMsg(''), 2500)
+    } catch {
+      setQuickNoteMsg('未授權讀取剪貼簿，請直接貼入下面輸入框')
+      setTimeout(() => setQuickNoteMsg(''), 2500)
+    }
   }
   // 每日外刊
   const [extStatus, setExtStatus] = useState<'idle' | 'loading'>('idle')
@@ -1383,13 +1398,32 @@ export default function Home() {
             <div className="grid gap-4 sm:grid-cols-2 mb-6">
               {/* ✍️ 快速筆記：隨手記，即刻入温習循環 */}
               <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm flex flex-col gap-2">
-                <label htmlFor="quick-note" className="text-sm font-semibold text-gray-900">快速筆記</label>
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="quick-note" className="text-sm font-semibold text-gray-900">快速筆記</label>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleQuickPasteNote}
+                      className="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors"
+                      title="一鍵將剪貼簿內容（例如 Gemini 回覆）存入筆記"
+                    >
+                      📋 一鍵貼入
+                    </button>
+                    <a
+                      href="/add"
+                      className="px-2.5 py-1 rounded-full text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
+                      title="打開獨立收筆記頁"
+                    >
+                      收錄頁 ↗
+                    </a>
+                  </div>
+                </div>
                 <textarea
                   id="quick-note"
                   value={quickNote}
                   onChange={e => setQuickNote(e.target.value)}
                   onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); handleQuickAddNote() } }}
-                  placeholder="隨手寫低一個諗法，即刻入温習循環…"
+                  placeholder="隨手寫低一個諗法，或者撳右上「一鍵貼入」收錄 Gemini 答案…"
                   rows={2}
                   className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none resize-none leading-relaxed placeholder:text-gray-500 focus:border-indigo-400 focus:bg-white transition-colors"
                 />
