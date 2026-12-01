@@ -84,7 +84,14 @@ const listJson = await c.eval(`fetch('/api/hades/v2/product/list',{method:'POST'
 let items = []
 try { items = JSON.parse(listJson || '[]') } catch {}
 items.sort((a, b) => (b.create || 0) - (a.create || 0))
-console.log(`📚 聽書書架：${items.length} 本`)
+// 只保留「最新一個月」（以最新一本嘅月份為準）
+const newest = items[0] ? new Date((items[0].create || 0) * 1000) : null
+const before = items.length
+if (newest) items = items.filter(it => {
+  const d = new Date((it.create || 0) * 1000)
+  return d.getFullYear() === newest.getFullYear() && d.getMonth() === newest.getMonth()
+})
+console.log(`📚 聽書書架：${before} 本，最新一個月（${newest ? newest.getFullYear() + '-' + String(newest.getMonth() + 1).padStart(2, '0') : '-'}）${items.length} 本`)
 
 // 2) 逐本開文稿
 const ns = []
@@ -96,7 +103,9 @@ for (let i = 0; i < items.length; i++) {
   await sleep(4500)
   await c.eval(`(()=>{const el=[...document.querySelectorAll('*')].find(e=>e.children.length===0&&e.textContent.trim()==='文稿'); if(el)(el.closest('div,span,li,a,button')||el).click(); return true})()`)
   await sleep(1500)
-  const text = await c.eval(`(()=>{const e=document.querySelector('.article')||document.querySelector('.content');return e?e.innerText:''})()`)
+  const rawText = await c.eval(`(()=>{const e=document.querySelector('.article-body')||document.querySelector('.article')||document.querySelector('.content');return e?e.innerText:''})()`)
+  const cutAt = (rawText || '').search(/\n\s*(展开|评论|分享)\s*\n/)
+  const text = cutAt > 0 ? rawText.slice(0, cutAt) : rawText
   const ss = splitSentences(text || '', it.title)
   if (!ss.length) { missing.push(it.title); console.log(`  ⚠️ 冇文稿：${it.title}`); continue }
   if (ns.length) ns.push(PARA_SEP)
