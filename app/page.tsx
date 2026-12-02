@@ -25,7 +25,6 @@ import BookCalendar from './components/BookCalendar'
 import SpeedChart from './components/SpeedChart'
 import FeedPanel from './components/FeedPanel'
 import ColumnBookView from './components/ColumnBookView'
-import ReadSeal from './components/ReadSeal'
 import GamifyBar from './components/GamifyBar'
 import VocabPractice from './components/VocabPractice'
 import SearchPanel from './components/SearchPanel'
@@ -269,6 +268,8 @@ export default function Home() {
   const readingFromColumnRef = useRef<BookData | null>(null)
   const columnArticleKeyRef = useRef<string | null>(null)
   const [columnReadOffset, setColumnReadOffset] = useState(0)
+  // 目前閱讀器係咪得到專欄文章（用嚟決定出唔出已讀印章）
+  const [readerIsDedaoColumn, setReaderIsDedaoColumn] = useState(false)
   // 控制是否顯示每日練習畫面
   const [showVocab, setShowVocab] = useState(false)
   // 追加內容：記錄哪本書正在處理中
@@ -453,6 +454,7 @@ export default function Home() {
 
   const handleSetGoal = (goal: number) => {
     if (pendingBook) {
+      setReaderIsDedaoColumn(!!pendingBook.isColumn)
       if (pendingBook.isColumn && pendingBook.columnBook) {
         readingFromColumnRef.current = pendingBook.columnBook
         columnArticleKeyRef.current = pendingBook.columnKey ?? null
@@ -477,6 +479,7 @@ export default function Home() {
 
   const handleSkipGoal = () => {
     if (pendingBook) {
+      setReaderIsDedaoColumn(!!pendingBook.isColumn)
       if (pendingBook.isColumn && pendingBook.columnBook) {
         readingFromColumnRef.current = pendingBook.columnBook
         columnArticleKeyRef.current = pendingBook.columnKey ?? null
@@ -744,7 +747,8 @@ export default function Home() {
   }
 
   // 用戶從 RSS 訂閱點了一篇文章，直接開啟閱讀器（不需要目標設定）
-  const handleReadArticle = (articleSentences: string[], title: string, link: string) => {    setReadingArticleLink(link)
+  const handleReadArticle = (articleSentences: string[], title: string, link: string) => {    setReaderIsDedaoColumn(false)
+    setReadingArticleLink(link)
     setSentences(articleSentences)
     setBookTitle(title)
     setBookId('article-' + Date.now())
@@ -1247,10 +1251,6 @@ export default function Home() {
                         <p className="relative text-white text-sm font-medium text-center leading-snug line-clamp-5 drop-shadow">
                           {book.title}
                         </p>
-                        {book.sentences.length > 0
-                          && book.currentIndex >= book.sentences.length - 1
-                          && !(book.chapters || []).some(c => c.date)
-                          && <ReadSeal size={76} />}
                       </div>
                       {/* 圓形進度環（右下角徽章） */}
                       {book.currentIndex > 0 && (() => {
@@ -1508,6 +1508,7 @@ export default function Home() {
           onReset={handleReset}
           onArticleFinished={handleReaderArticleFinished}
           onOpenBook={handleOpenBookAtSentence}
+          dedaoColumn={readerIsDedaoColumn}
         />
       )}
     </main>

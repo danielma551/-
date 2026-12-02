@@ -71,6 +71,8 @@ interface ReaderProps {
   onReset: () => void
   onArticleFinished?: () => void
   onOpenBook?: (book: BookData, sentenceIndex: number) => void
+  // 只喺「得到相關專欄」先顯示已讀印章
+  dedaoColumn?: boolean
 }
 
 // 💎 幸運加成：星火位置 + 獎勵類型
@@ -95,7 +97,7 @@ const PAPER_GRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="h
 
 const SHOW_QUEST_BAR = true as boolean   // 第二條（打怪征途）進度條：用戶要求加返
 
-export default function Reader({ sentences, bookTitle, bookId, initialIndex, readingGoal, chapters, progressOffset = 0, recordCompletion = true, onReset, onArticleFinished, onOpenBook }: ReaderProps) {
+export default function Reader({ sentences, bookTitle, bookId, initialIndex, readingGoal, chapters, progressOffset = 0, recordCompletion = true, onReset, onArticleFinished, onOpenBook, dedaoColumn = false }: ReaderProps) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
   const [startIndex, setStartIndex] = useState(initialIndex)
   const [goalCompleted, setGoalCompleted] = useState(false)
@@ -2131,7 +2133,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
       }}
     >
       {/* 讀完正中紅印 */}
-      {articleCompleted && (
+      {articleCompleted && dedaoColumn && (
         <div
           className="fixed inset-0 z-[80] pointer-events-none"
           style={{ animation: 'seal-stamp-in 900ms cubic-bezier(.2,1.4,.4,1) both, seal-stamp-fade 700ms ease 2000ms both' }}
