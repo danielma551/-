@@ -11,6 +11,7 @@
 
 'use client'
 
+import ReadSeal from './ReadSeal'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Home, BookOpen, Target, CheckCircle, Check, Search, X, CloudRain, List, Music, VolumeX, Volume2, Network, SkipBack, SkipForward } from 'lucide-react'
 import { fontStorage, shortcutsStorage, displayStorage, historyStorage, completionStorage, speedStorage, reviewStorage, bookReadingStorage, dailyGoalStorage, KeyboardShortcuts, DEFAULT_SHORTCUTS, DisplaySettings, DEFAULT_DISPLAY_SETTINGS, BookData, ChapterMark } from '../utils/storage'
@@ -2129,6 +2130,16 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
         isolation: 'isolate',   // 壁紙層用 zIndex -1，要喺呢個容器入面
       }}
     >
+      {/* 讀完正中紅印 */}
+      {articleCompleted && (
+        <div
+          className="fixed inset-0 z-[80] pointer-events-none"
+          style={{ animation: 'seal-stamp-in 900ms cubic-bezier(.2,1.4,.4,1) both, seal-stamp-fade 700ms ease 2000ms both' }}
+        >
+          <ReadSeal size={150} />
+        </div>
+      )}
+
       {/* 隱藏嘅 YouTube 背景音樂播放器（只作聲音用途） */}
       <style>{`
         .land-compact > :not(.hud-bars) { display: none !important; }

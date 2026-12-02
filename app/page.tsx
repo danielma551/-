@@ -25,6 +25,7 @@ import BookCalendar from './components/BookCalendar'
 import SpeedChart from './components/SpeedChart'
 import FeedPanel from './components/FeedPanel'
 import ColumnBookView from './components/ColumnBookView'
+import ReadSeal from './components/ReadSeal'
 import GamifyBar from './components/GamifyBar'
 import VocabPractice from './components/VocabPractice'
 import SearchPanel from './components/SearchPanel'
@@ -1246,6 +1247,10 @@ export default function Home() {
                         <p className="relative text-white text-sm font-medium text-center leading-snug line-clamp-5 drop-shadow">
                           {book.title}
                         </p>
+                        {book.sentences.length > 0
+                          && book.currentIndex >= book.sentences.length - 1
+                          && !(book.chapters || []).some(c => c.date)
+                          && <ReadSeal size={76} />}
                       </div>
                       {/* 圓形進度環（右下角徽章） */}
                       {book.currentIndex > 0 && (() => {

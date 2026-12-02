@@ -236,3 +236,39 @@
 }
 .cc-app button.bg-amber-500,
 .cc-app button.bg-amber-400 { background: var(--cc-accent) !important; }
+
+/* 紅色「已讀」印章 */
+.read-seal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #D93025;
+  border-style: solid;
+  border-color: #D93025;
+  font-family: "Songti SC", "Noto Serif TC", "Songti TC", serif;
+  font-weight: 800;
+  letter-spacing: 2px;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  background: rgba(255, 253, 246, .86);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .16);
+  pointer-events: none;
+  z-index: 2;
+  line-height: 1;
+  padding: 4px;
+}
+
+/* 讀完時正中蓋印動畫 */
+@keyframes seal-stamp-in {
+  0% { transform: scale(2.2) rotate(-20deg); opacity: 0; }
+  60% { transform: scale(0.96) rotate(-12deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-12deg); opacity: 1; }
+}
+@keyframes seal-stamp-fade {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}

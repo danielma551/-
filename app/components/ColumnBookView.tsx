@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { BookData, columnReadStorage } from '../utils/storage'
 import { getGeneratedCover } from '../utils/coverArt'
 import { ArrowLeft, Rss, Target } from 'lucide-react'
+import ReadSeal from './ReadSeal'
 
 const PARA_SEP = '\u2029'
 
@@ -138,11 +139,7 @@ export default function ColumnBookView({ book, onBack, onOpenArticle, dailyGoal 
                   <span className="absolute left-3 top-3 inline-flex items-center px-2.5 py-1 rounded-full border-[2.5px] border-[#2E2A26] bg-[#FFD166] text-[11px] font-extrabold text-[#2E2A26] shadow-[2px_2px_0_#2E2A26]">
                     {relDate(ch.date)}
                   </span>
-                  {read && (
-                    <span className="absolute right-3 top-3 inline-flex items-center px-2.5 py-1 rounded-full border-[2.5px] border-[#2E2A26] bg-[#D9F5EA] text-[11px] font-extrabold text-[#146B52] shadow-[2px_2px_0_#2E2A26]">
-                      ✓ 已讀
-                    </span>
-                  )}
+                  {read && <ReadSeal />}
                 </div>
                 <div className="p-4">
                   <p className={`text-lg font-extrabold leading-snug line-clamp-2 ${read ? 'text-[#7A6E63]' : 'text-[#2E2A26]'}`}>
