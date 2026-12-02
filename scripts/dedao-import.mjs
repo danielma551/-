@@ -132,15 +132,26 @@ function cleanArticleText(text, title) {
     .join('\n')
 }
 
-function blocksToSentences(text, imgs) {
-  const out = [...imgs.map(u => 'img:' + u)]
-  const paras = text.replace(/\r\n/g, '\n').split(/\n+/).map(p => p.trim()).filter(Boolean)
-  for (const p of paras) {
-    const ss = splitIntoSentences(p)
-    if (!ss.length) continue
-    if (out.length) out.push(PARA_SEP)
-    out.push(...ss)
+function blocksToSentences(text, cover) {
+  const out = []
+  if (cover) out.push('img:' + cover)
+  const pushSeg = (seg) => {
+    const paras = seg.replace(/\r\n/g, '\n').split(/\n+/).map(p => p.trim()).filter(Boolean)
+    for (const p of paras) {
+      const ss = splitIntoSentences(p)
+      if (!ss.length) continue
+      if (out.length) out.push(PARA_SEP)
+      out.push(...ss)
+    }
   }
+  const re = /\[\[IMG:(https?:[^\]\s]+)\]\]/g
+  let last = 0
+  for (const m of text.matchAll(re)) {
+    pushSeg(text.slice(last, m.index))
+    out.push('img:' + m[1])
+    last = m.index + m[0].length
+  }
+  pushSeg(text.slice(last))
   return out
 }
 
@@ -153,7 +164,23 @@ const EXTRACT_ARTICLE = `(() => {
   const title = (txt(document.querySelector('.article-title')) || (document.querySelector('meta[property="og:title"]')?.content || '').trim() || document.title || '').replace(/\\s*-\\s*得到APP\\s*$/,'')
   const column = txt(document.querySelector('.course-title')) || ''
   const bodyEl = document.querySelector('.article-body') || document.querySelector('.iget_rich-text-panel--container')
-  const text = bodyEl ? bodyEl.innerText : (document.body?.innerText || '')
+  // 喺每張圖前面插一個 marker，令 innerText 保留圖片喺內文嘅位置
+  let text = ''
+  if (bodyEl) {
+    const markers = []
+    bodyEl.querySelectorAll('img').forEach(img => {
+      const src = img.currentSrc || img.src || ''
+      if (!/^https?:/i.test(src)) return
+      const span = document.createElement('span')
+      span.textContent = '\\n[[IMG:' + src + ']]\\n'
+      img.parentNode.insertBefore(span, img)
+      markers.push(span)
+    })
+    text = bodyEl.innerText
+    markers.forEach(m => m.remove())
+  } else {
+    text = document.body?.innerText || ''
+  }
   const imgs = [...new Set([...document.querySelectorAll('.article-cover img, .article-body img')].map(i => i.currentSrc || i.src).filter(u => /^https?:/i.test(u)))]
   const cover = (document.querySelector('.article-cover img')?.currentSrc || document.querySelector('.article-cover img')?.src || '')
   return { title: title.slice(0,200), column: column.slice(0,60), text: text.slice(0,300000), imgs: imgs.slice(0,30), cover, url: location.href }
@@ -329,7 +356,7 @@ async function main() {
     const nc = []
     for (const a of arts) {
       const text = cleanArticleText(a.text, a.title)
-      const ss = blocksToSentences(text, a.imgs || [])
+      const ss = blocksToSentences(text, a.cover || '')
       if (!ss.length) continue
       const start = (eb?.sentences.length || 0) + ns.length + (ns.length ? 1 : 0)
       ns.push(...ss)

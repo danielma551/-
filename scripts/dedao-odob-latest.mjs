@@ -53,26 +53,36 @@ async function newPage() {
 }
 
 function splitSentences(text, title) {
-  const paras = text.replace(/\r\n/g, '\n').split(/\n+/)
-    .map(s => s.trim())
-    .filter(s => s
-      && !(title && s === String(title).trim())
-      && !/^《.+》\s*[|｜]\s*.+解读/.test(s)
-      && !/^.{1,6}\s*亲述$/.test(s)
-      && !/^建议\s*WiFi/i.test(s)
-      && !/^\d+分\d+秒$/.test(s)
-      && !/\.mp3$/i.test(s))
   const out = []
-  for (const p of paras) {
-    const cleaned = p.replace(/\s+/g, ' ').trim()
-    if (!cleaned) continue
-    const re = /[^.!?。！？;；,，:：]+[.!?。！？;；,，:：]+/g
-    const s = cleaned.match(re) || [cleaned]
-    const ss = s.map(x => x.trim()).filter(x => x.length > 0)
-    if (!ss.length) continue
-    if (out.length) out.push(PARA_SEP)
-    out.push(...ss)
+  const pushSeg = (seg) => {
+    const paras = seg.replace(/\r\n/g, '\n').split(/\n+/)
+      .map(s => s.trim())
+      .filter(s => s
+        && !(title && s === String(title).trim())
+        && !/^《.+》\s*[|｜]\s*.+解读/.test(s)
+        && !/^.{1,6}\s*亲述$/.test(s)
+        && !/^建议\s*WiFi/i.test(s)
+        && !/^\d+分\d+秒$/.test(s)
+        && !/\.mp3$/i.test(s))
+    for (const p of paras) {
+      const cleaned = p.replace(/\s+/g, ' ').trim()
+      if (!cleaned) continue
+      const re = /[^.!?。！？;；,，:：]+[.!?。！？;；,，:：]+/g
+      const s = cleaned.match(re) || [cleaned]
+      const ss = s.map(x => x.trim()).filter(x => x.length > 0)
+      if (!ss.length) continue
+      if (out.length) out.push(PARA_SEP)
+      out.push(...ss)
+    }
   }
+  const re = /\[\[IMG:(https?:[^\]\s]+)\]\]/g
+  let last = 0
+  for (const m of text.matchAll(re)) {
+    pushSeg(text.slice(last, m.index))
+    out.push('img:' + m[1])
+    last = m.index + m[0].length
+  }
+  pushSeg(text.slice(last))
   return out
 }
 
@@ -108,7 +118,18 @@ for (const it of items) {
   if (upDate && !upDate.startsWith('2026-11')) { console.log(`  ↷ 唔係 11 月上架：${it.name}（${upDate}）`); continue }
   await c.eval(`(()=>{const el=[...document.querySelectorAll('*')].find(e=>e.children.length===0&&e.textContent.trim()==='文稿'); if(el)(el.closest('div,span,li,a,button')||el).click(); return true})()`)
   await sleep(1500)
-  const raw = await c.eval(`(()=>{const e=document.querySelector('.article-body')||document.querySelector('.article');return e?e.innerText:''})()`)
+  const raw = await c.eval(`(()=>{
+    const e=document.querySelector('.article-body')||document.querySelector('.article');
+    if(!e) return '';
+    const markers=[];
+    e.querySelectorAll('img').forEach(img=>{
+      const src=img.currentSrc||img.src||'';
+      if(!/^https?:/i.test(src)) return;
+      const sp=document.createElement('span'); sp.textContent='\\n[[IMG:'+src+']]\\n';
+      img.parentNode.insertBefore(sp,img); markers.push(sp);
+    });
+    const t=e.innerText; markers.forEach(m=>m.remove()); return t;
+  })()`)
   const cutAt = (raw || '').search(/\n\s*(展开|评论|分享)\s*\n/)
   const text = cutAt > 0 ? raw.slice(0, cutAt) : raw
   const ss = splitSentences(text || '', it.name)
