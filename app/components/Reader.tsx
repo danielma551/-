@@ -3413,24 +3413,20 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
             ...(wpActive && wp.backing ? { background: 'rgba(253,250,243,0.82)', borderRadius: 18, padding: '28px 32px', boxShadow: '0 8px 30px rgba(60,40,10,.10)', backdropFilter: 'blur(6px)' } : {}) }}>
 
 
-            {/* 沉浸內容：卡通貼紙卡 */}
-            <div className="cc-paper-card" style={{ position: 'relative', padding: 'clamp(36px, 6vw, 60px) clamp(22px, 5vw, 52px)', minHeight: 160, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <span className="cc-paper-stamp">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }} aria-hidden="true"><path d="M5 19c0-7 4-12 12-14 1 8-3 13-10 13"/><path d="M5 19c3-4 6-6 10-8"/></svg>
+            {/* 章節頁眉：極淡置中，唔搶正文焦點 */}
+            <div style={{ textAlign: 'center', marginBottom: 24 }}>
+              <span className="cc-paper-stamp" style={{ fontFamily: paperTheme.fontFamily }}>
                 {(() => {
                   const idx = Math.max(stationAt(stations, currentIndex), 0)
                   const st = stations[idx]
-                  const name = st ? (st.auto ? st.title.split(' · ').slice(-1)[0] : st.title) : '精挑细淘'
-                  return `第 ${idx + 1} 站 · ${name}`
+                  const name = st ? (st.auto ? st.title.split(' · ').slice(-1)[0] : st.title) : '正文'
+                  return `${name} · ${bookTitle}`
                 })()}
               </span>
-              <svg className="cc-paper-sun" viewBox="0 0 80 80" fill="none" stroke="#2E2A26" strokeWidth="4.5" strokeLinecap="round" aria-hidden="true">
-                <circle cx="40" cy="40" r="15" fill="#FFD166"/><path d="M40 6v8M40 66v8M6 40h8M66 40h8M16 16l6 6M58 58l6 6M64 16l-6 6M22 58l-6 6"/>
-              </svg>
-              <svg className="cc-paper-star" viewBox="0 0 24 24" fill="#FFD166" stroke="#2E2A26" strokeWidth="2.5" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6l-5.9 3.1 1.2-6.6L2.5 9.5l6.6-.9Z"/>
-              </svg>
+            </div>
 
+            {/* 沉浸內容：靜謐無框紙面＋平衡換行消滅孤字 */}
+            <div className="cc-paper-card" style={{ position: 'relative', padding: '12px 0', minHeight: 160, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {isImageSentence(sentences[currentIndex]) ? (
                 <img
                   src={imageSrc(sentences[currentIndex])}
@@ -3445,10 +3441,10 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
               ) : (
                 <div style={{ position: 'relative', width: '100%' }}>
                   {renderExitGhost(false, {
-                    fontSize: `${displaySettings.fontSize}px`, fontWeight: 800, color: '#2E2A26', textAlign: 'center',
-                    lineHeight: displaySettings.lineHeight ?? 1.8, letterSpacing: `${displaySettings.letterSpacing ?? 0.05}em`,
-                    fontFamily: '"Yuanti SC", "Hiragino Maru Gothic ProN", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
-                    whiteSpace: 'pre-wrap', width: '100%',
+                    fontSize: `${displaySettings.fontSize}px`, fontWeight: 500, color: paperTheme.text, textAlign: 'center',
+                    lineHeight: displaySettings.lineHeight ?? 1.85, letterSpacing: `${displaySettings.letterSpacing ?? 0.05}em`,
+                    fontFamily: fontFamily === 'system-ui, -apple-system, sans-serif' ? paperTheme.fontFamily : textFontFamily,
+                    whiteSpace: 'pre-wrap', textWrap: 'balance', width: '100%',
                   })}
                   <p
                     key={(displaySettings.animationStyle ?? 'rise') === 'rise' ? animKey : undefined}
@@ -3458,14 +3454,15 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
                     style={{
                     '--sentence-anim-speed': `${animSpeedMs}ms`,
                     fontSize: `${displaySettings.fontSize}px`,
-                    fontWeight: 800,
-                    color: '#2E2A26',
+                    fontWeight: 500,
+                    color: paperTheme.text,
                     textAlign: 'center',
-                    lineHeight: displaySettings.lineHeight ?? 1.8,
+                    lineHeight: displaySettings.lineHeight ?? 1.85,
                     letterSpacing: `${displaySettings.letterSpacing ?? 0.05}em`,
                     margin: 0,
-                    fontFamily: '"Yuanti SC", "Hiragino Maru Gothic ProN", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
+                    fontFamily: fontFamily === 'system-ui, -apple-system, sans-serif' ? paperTheme.fontFamily : textFontFamily,
                     whiteSpace: 'pre-wrap',
+                    textWrap: 'balance',
                     opacity: (displaySettings.animationStyle ?? 'rise') === 'rise' ? 1 : (fadeVisible ? 1 : 0),
                     transition: (displaySettings.animationStyle ?? 'rise') === 'rise' ? 'none' : (fadeVisible ? 'opacity 0.22s ease-in' : 'opacity 0.14s ease-out'),
                   } as React.CSSProperties}>
@@ -3600,7 +3597,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
                 <div className="relative w-full flex items-center justify-center">
                   {renderExitGhost(isEink, {
                     fontFamily: textFontFamily, fontSize: `${displaySettings.fontSize}px`,
-                    color: displaySettings.textColor, whiteSpace: 'pre-wrap', textAlign: extTwoCol ? 'left' : 'center',
+                    color: displaySettings.textColor, whiteSpace: 'pre-wrap', textWrap: extTwoCol ? undefined : 'balance', textAlign: extTwoCol ? 'left' : 'center',
                     letterSpacing: `${displaySettings.letterSpacing ?? 0.05}em`, lineHeight: displaySettings.lineHeight ?? 1.8,
                     maxWidth: extTwoCol ? 'min(1080px, 92vw)' : colMaxWidth, width: extTwoCol ? '100%' : undefined,
                   })}
@@ -3616,6 +3613,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
                       fontSize: `${displaySettings.fontSize}px`,
                       color: isEink ? einkTheme.text : displaySettings.textColor,
                       whiteSpace: 'pre-wrap',
+                      textWrap: extTwoCol ? undefined : 'balance',
                       fontWeight: isEink ? 700 : undefined,
                       letterSpacing: isEink ? '0.02em' : `${displaySettings.letterSpacing ?? 0.05}em`,
                       lineHeight: isEink ? 1.5 : (displaySettings.lineHeight ?? 1.8),

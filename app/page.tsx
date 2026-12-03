@@ -13,7 +13,7 @@ import { dailyGoalStorage, columnReadStorage } from './utils/storage'
 import { getGeneratedCover } from './utils/coverArt'
 import { PARA_SEP } from './utils/epubParser'
 import { useState, useEffect, useRef } from 'react'
-import { BookOpen, Trash2, Plus, Loader2, ImagePlus, FilePlus, KeyRound, X, LayoutGrid, ChevronDown, Phone, Library, Mic, Music, Download, Pencil, Link2 } from 'lucide-react'
+import { BookOpen, Trash2, Plus, Loader2, ImagePlus, FilePlus, KeyRound, X, LayoutGrid, ChevronDown, Phone, Library, Mic, Music, Download, Pencil, Link2, MoreHorizontal } from 'lucide-react'
 import Reader from './components/Reader'
 import GoalModal from './components/GoalModal'
 import CloudSync from './components/CloudSync'
@@ -237,6 +237,8 @@ export default function Home() {
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null)
   const [showMusicList, setShowMusicList] = useState(false)
   const [showTools, setShowTools] = useState(false)           // 頂部「工具」選單
+  const [homeTab, setHomeTab] = useState<'shelf' | 'today' | 'records'>('shelf')  // 首頁分頁：書架／今日／紀錄
+  const [openBookMenuId, setOpenBookMenuId] = useState<string | null>(null)       // 書封「···」選單
   const [statsTab, setStatsTab] = useState<'trend' | 'heat' | 'speed'>('trend')  // 統計分頁
   const [isSavingMusic, setIsSavingMusic] = useState(false)
   const musicInputRef = useRef<HTMLInputElement>(null)
@@ -1119,7 +1121,34 @@ export default function Home() {
             </div>
           )}
 
-          {/* 📖 繼續閱讀：最近讀緊嘅書，一撳即返去上次嗰句 */}
+          {/* 首頁分頁導覽：書架 / 今日 / 紀錄 */}
+          <nav aria-label="主要分頁" className="mb-7 flex items-center justify-between gap-3 flex-wrap">
+            <div className="cc-tabs" role="tablist">
+              {([
+                ['shelf', '書架'],
+                ['today', '今日'],
+                ['records', '紀錄'],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={homeTab === key}
+                  onClick={() => { setHomeTab(key); setOpenBookMenuId(null) }}
+                  className={`cc-tab ${homeTab === key ? 'cc-tab-active' : ''}`}
+                >
+                  {label}
+                  {key === 'today' && reviewDue > 0 && (
+                    <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-[#FF7A59] align-middle" />
+                  )}
+                </button>
+              ))}
+            </div>
+          </nav>
+
+          {homeTab === 'shelf' && (
+          <>
+          {/* 📖 繼續閱讀：最近讀緊嘅書，主角卡片保留硬陰影 */}
           {!openFolder && continueBook && (() => {
             const b = continueBook
             const p = Math.round(((b.currentIndex + 1) / b.sentences.length) * 100)
@@ -1127,7 +1156,7 @@ export default function Home() {
               ? { backgroundImage: `url(${b.coverImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }
               : { backgroundImage: getGeneratedCover(b), backgroundSize: 'cover', backgroundPosition: 'center' }
             return (
-              <section className="mb-10 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm flex gap-4 sm:gap-6 items-center book-card-animate">
+              <section className="cc-hero-card mb-9 rounded-2xl bg-white p-4 sm:p-6 flex gap-4 sm:gap-6 items-center book-card-animate">
                 <button
                   onClick={() => handleLoadBook(b)}
                   aria-label={`繼續讀《${b.title}》`}
@@ -1281,31 +1310,18 @@ export default function Home() {
                           </div>
                         )
                       })()}
-                      {/* 🎯 今日目標徽章（左下角） */}
+                      {/* 🎯 今日達標徽章（只喺達標時顯示細細粒，唔遮封面） */}
                       {(() => {
                         const done = dailyGoalStorage.todayRead(book.id)
-                        if (done <= 0) return null
-                        const hit = done >= dailyGoal
-                        // 放喺封面頂部中間：唔會同右下進度環、左下／四角嘅工具掣撞
-                        return hit ? (
-                          <div className="absolute top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[10px] font-bold text-white shadow-md whitespace-nowrap"
-                            style={{ background: 'linear-gradient(135deg,#10b981,#059669)' }} title={`今日讀咗 ${done} 句，已達標 ${dailyGoal} 句`}>
-                            ✅ 達標
-                          </div>
-                        ) : (
-                          <div className="absolute top-2 left-1/2 -translate-x-1/2 px-1.5 py-1 rounded-md bg-black/45 backdrop-blur-sm text-white" title={`今日讀咗 ${done}/${dailyGoal} 句`}>
-                            <div className="text-[9px] font-semibold leading-none tabular-nums whitespace-nowrap text-center">{done}/{dailyGoal}</div>
-                            <div className="mt-1 h-[3px] w-10 rounded-full bg-white/25 overflow-hidden"><div className="h-full bg-emerald-400 rounded-full" style={{ width: `${Math.min(100, (done / dailyGoal) * 100)}%` }} /></div>
+                        if (done < dailyGoal) return null
+                        return (
+                          <div className="absolute top-2 left-2 px-1.5 py-0.5 rounded-full text-[9px] font-bold text-white shadow-sm whitespace-nowrap"
+                            style={{ background: 'rgba(16, 185, 129, 0.92)' }} title={`今日讀咗 ${done} 句，已達標 ${dailyGoal} 句`}>
+                            ✓ 達標
                           </div>
                         )
                       })()}
-                      {/* Cover image picker */}
-                      <button
-                        onClick={(e) => { e.stopPropagation(); document.getElementById(`cover-img-${book.id}`)?.click() }}
-                        className="absolute top-2 left-2 p-1.5 bg-black/40 hover:bg-blue-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-all"
-                      >
-                        <ImagePlus className="w-3 h-3" />
-                      </button>
+                      {/* 隱藏檔案選擇器（換封面 / 追加內容） */}
                       <input
                         type="file"
                         id={`cover-img-${book.id}`}
@@ -1324,17 +1340,6 @@ export default function Home() {
                           reader.readAsDataURL(file)
                         }}
                       />
-                      {/* 追加內容（下冊合併） */}
-                      <button
-                        onClick={(e) => { e.stopPropagation(); document.getElementById(`append-${book.id}`)?.click() }}
-                        className="absolute bottom-2 left-2 p-1.5 bg-black/40 hover:bg-green-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-all"
-                        title="追加內容（合併下冊）"
-                      >
-                        {appendingBookId === book.id
-                          ? <Loader2 className="w-3 h-3 animate-spin" />
-                          : <FilePlus className="w-3 h-3" />
-                        }
-                      </button>
                       <input
                         type="file"
                         id={`append-${book.id}`}
@@ -1345,49 +1350,88 @@ export default function Home() {
                           e.stopPropagation()
                           const file = e.currentTarget.files?.[0]
                           if (file) handleAppendContent(book, file)
-                          // 重置 input，下次還能選同一個檔案
                           e.currentTarget.value = ''
                         }}
                       />
-                      {/* Delete */}
+                      {/* 極簡單一選單掣（收埋換封面／追加／日曆／人物圖／刪除，還原書封美感） */}
                       <button
-                        onClick={(e) => handleDeleteBook(book.id, e)}
-                        className="absolute top-2 right-2 p-1.5 bg-black/40 hover:bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-all"
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setOpenBookMenuId(openBookMenuId === book.id ? null : book.id)
+                        }}
+                        className="absolute top-2 right-2 p-1.5 rounded-full bg-black/45 hover:bg-black/70 text-white backdrop-blur-sm transition-opacity opacity-85 sm:opacity-0 sm:group-hover:opacity-100"
+                        title="書本選項"
+                        aria-label="書本選項"
                       >
-                        <Trash2 className="w-3 h-3" />
+                        {appendingBookId === book.id
+                          ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          : <MoreHorizontal className="w-3.5 h-3.5" />
+                        }
                       </button>
                     </div>
+                    {/* 書本「···」下拉選單 */}
+                    {openBookMenuId === book.id && (
+                      <>
+                        <div className="fixed inset-0 z-30" onClick={(e) => { e.stopPropagation(); setOpenBookMenuId(null) }} />
+                        <div
+                          className="relative z-40 mt-1.5 w-full min-w-[140px] rounded-xl bg-white border border-gray-200 shadow-xl p-1 text-xs"
+                          style={{ animation: 'panel-in 140ms var(--ease-out) both' }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => { setOpenBookMenuId(null); setGraphBook(book) }}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-amber-50 text-left text-gray-700"
+                          >
+                            <span>🎭</span><span>人物關係圖</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setOpenBookMenuId(null); setCalendarBook({ id: book.id, title: book.title }) }}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-amber-50 text-left text-gray-700"
+                          >
+                            <span>📅</span><span>閱讀日曆</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setOpenBookMenuId(null); document.getElementById(`cover-img-${book.id}`)?.click() }}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-amber-50 text-left text-gray-700"
+                          >
+                            <ImagePlus className="w-3.5 h-3.5 text-gray-500" /><span>更換封面</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setOpenBookMenuId(null); document.getElementById(`append-${book.id}`)?.click() }}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-amber-50 text-left text-gray-700"
+                          >
+                            <FilePlus className="w-3.5 h-3.5 text-gray-500" /><span>追加下冊</span>
+                          </button>
+                          <div className="my-1 border-t border-gray-100" />
+                          <button
+                            type="button"
+                            onClick={(e) => { setOpenBookMenuId(null); handleDeleteBook(book.id, e) }}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-red-50 text-left text-red-600"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /><span>刪除書本</span>
+                          </button>
+                        </div>
+                      </>
+                    )}
                     {/* 書名 */}
-                    <p className="mt-2 text-xs text-gray-700 font-medium line-clamp-2 leading-snug">
+                    <p className="mt-2.5 text-xs text-gray-800 font-semibold line-clamp-2 leading-snug">
                       {book.title}
                     </p>
                     {/* 進度文字 + 最後閱讀日期 */}
                     <div className="flex items-center justify-between mt-0.5">
-                      <p className="text-xs text-gray-400">
+                      <p className="text-[11px] text-gray-400">
                         {formatDate(book.lastReadDate)}
                       </p>
                       {book.currentIndex > 0 && (
                         <p className="text-[10px] text-gray-400 tabular-nums">
-                          {book.currentIndex + 1} / {book.sentences.length}
+                          {progress}%
                         </p>
                       )}
-                    </div>
-                    {/* 人物關係圖 + 閱讀日曆入口 */}
-                    <div className="flex items-center gap-1 mt-1.5">
-                      <button
-                        onClick={e => { e.stopPropagation(); setGraphBook(book) }}
-                        className="flex-1 min-w-0 truncate whitespace-nowrap text-[10px] text-indigo-400 hover:text-indigo-600 hover:bg-indigo-50 rounded px-1.5 py-0.5 transition-colors text-left"
-                        title="人物關係圖"
-                      >
-                        🎭 <span className="hidden sm:inline">人物關係圖</span><span className="sm:hidden">人物</span>
-                      </button>
-                      <button
-                        onClick={e => { e.stopPropagation(); setCalendarBook({ id: book.id, title: book.title }) }}
-                        className="text-[10px] whitespace-nowrap text-blue-400 hover:text-blue-600 hover:bg-blue-50 rounded px-1.5 py-0.5 transition-colors flex-shrink-0"
-                        title="呢本書嘅閱讀日曆"
-                      >
-                        📅 日曆
-                      </button>
                     </div>
                   </div>
                 )
@@ -1395,105 +1439,109 @@ export default function Home() {
             </div>
             </>
           )}
+          </>
+          )}
 
-          {/* ── 今日：等級／XP ＋ 快速筆記 ＋ 每日練習 ＋ 温習 ── */}
-          <section className="mt-14">
-            <h2 className="font-serif-tc text-lg sm:text-xl font-bold text-gray-900 mb-4">今日</h2>
-            <GamifyBar />
-            <div className="grid gap-4 sm:grid-cols-2 mb-6">
-              {/* ✍️ 快速筆記：隨手記，即刻入温習循環 */}
-              <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="quick-note" className="text-sm font-semibold text-gray-900">快速筆記</label>
-                  <div className="flex items-center gap-1.5">
+          {/* ── 今日分頁：閱讀冒險 ＋ 快速筆記 ＋ 每日練習 ＋ 温習 ＋ RSS ── */}
+          {homeTab === 'today' && (
+            <section className="space-y-6">
+              <GamifyBar />
+              <div className="grid gap-4 sm:grid-cols-2">
+                {/* ✍️ 快速筆記：隨手記，即刻入温習循環 */}
+                <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="quick-note" className="text-sm font-semibold text-gray-900">快速筆記</label>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleQuickPasteNote}
+                        className="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors"
+                        title="一鍵將剪貼簿內容（例如 Gemini 回覆）存入筆記"
+                      >
+                        📋 一鍵貼入
+                      </button>
+                      <a
+                        href="/add"
+                        className="px-2.5 py-1 rounded-full text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
+                        title="打開獨立收筆記頁"
+                      >
+                        收錄頁 ↗
+                      </a>
+                    </div>
+                  </div>
+                  <textarea
+                    id="quick-note"
+                    value={quickNote}
+                    onChange={e => setQuickNote(e.target.value)}
+                    onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); handleQuickAddNote() } }}
+                    placeholder="隨手寫低一個諗法，或者撳右上「一鍵貼入」收錄 Gemini 答案…"
+                    rows={2}
+                    className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none resize-none leading-relaxed placeholder:text-gray-500 focus:border-indigo-400 focus:bg-white transition-colors"
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-gray-500">⌘/Ctrl + Enter 加入</span>
                     <button
-                      type="button"
-                      onClick={handleQuickPasteNote}
-                      className="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors"
-                      title="一鍵將剪貼簿內容（例如 Gemini 回覆）存入筆記"
+                      onClick={handleQuickAddNote}
+                      disabled={!quickNote.trim()}
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                      📋 一鍵貼入
+                      <Plus className="w-4 h-4" /> 加入
                     </button>
-                    <a
-                      href="/add"
-                      className="px-2.5 py-1 rounded-full text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
-                      title="打開獨立收筆記頁"
-                    >
-                      收錄頁 ↗
-                    </a>
+                  </div>
+                  {quickNoteMsg && <p className="text-xs text-indigo-700">{quickNoteMsg}</p>}
+                </div>
+                {/* 每日練習入口 */}
+                <button
+                  onClick={() => setShowVocab(true)}
+                  className="flex items-center gap-4 w-full p-4 rounded-2xl border border-gray-200 bg-white shadow-sm hover:border-indigo-300 transition-colors text-left"
+                >
+                  <span className="w-11 h-11 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                    <Pencil className="w-5 h-5" />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-gray-900">每日練習</span>
+                    <span className="block text-xs text-gray-500 mt-0.5">1000 個常用英文單詞拼寫練習</span>
+                  </span>
+                </button>
+              </div>
+              {/* 温習熱圖：每日温習入口 */}
+              <ReviewHeatmap
+                onStart={handleOpenReviewBook}
+                onManage={() => setShowReview(true)}
+                refreshKey={reviewDue}
+              />
+              {/* RSS 訂閱文章 */}
+              <FeedPanel onReadArticle={handleReadArticle} />
+            </section>
+          )}
+
+          {/* ── 紀錄分頁：完書誌 ＋ 閱讀統計 ── */}
+          {homeTab === 'records' && (
+            <div className="space-y-8">
+              <CompletionLog books={savedBooks} refreshKey={completionTick} />
+              <section>
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <h2 className="text-lg sm:text-xl font-bold text-gray-900">閱讀統計</h2>
+                  <div role="tablist" aria-label="統計類別" className="flex gap-1 bg-white/80 border border-gray-200 p-1 rounded-full">
+                    {([['trend', '30 天趨勢'], ['heat', '閱讀熱圖'], ['speed', '閱讀速度']] as const).map(([k, label]) => (
+                      <button
+                        key={k}
+                        role="tab"
+                        aria-selected={statsTab === k}
+                        onClick={() => setStatsTab(k)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm transition-colors ${statsTab === k ? 'bg-[#2E2A26] text-[#FFFDF8] font-semibold shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </div>
                 </div>
-                <textarea
-                  id="quick-note"
-                  value={quickNote}
-                  onChange={e => setQuickNote(e.target.value)}
-                  onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); handleQuickAddNote() } }}
-                  placeholder="隨手寫低一個諗法，或者撳右上「一鍵貼入」收錄 Gemini 答案…"
-                  rows={2}
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none resize-none leading-relaxed placeholder:text-gray-500 focus:border-indigo-400 focus:bg-white transition-colors"
-                />
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-gray-500">⌘/Ctrl + Enter 加入</span>
-                  <button
-                    onClick={handleQuickAddNote}
-                    disabled={!quickNote.trim()}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Plus className="w-4 h-4" /> 加入
-                  </button>
-                </div>
-                {quickNoteMsg && <p className="text-xs text-indigo-700">{quickNoteMsg}</p>}
-              </div>
-              {/* 每日練習入口 */}
-              <button
-                onClick={() => setShowVocab(true)}
-                className="flex items-center gap-4 w-full p-4 rounded-2xl border border-gray-200 bg-white shadow-sm hover:border-indigo-300 transition-colors text-left"
-              >
-                <span className="w-11 h-11 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
-                  <Pencil className="w-5 h-5" />
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold text-gray-900">每日練習</span>
-                  <span className="block text-xs text-gray-500 mt-0.5">1000 個常用英文單詞拼寫練習</span>
-                </span>
-              </button>
+                {statsTab === 'trend' && <ReadingTrend />}
+                {statsTab === 'heat' && <ReadingHeatmap />}
+                {statsTab === 'speed' && <SpeedChart />}
+              </section>
             </div>
-            {/* 温習熱圖：每日温習入口（保持顯眼） */}
-            <ReviewHeatmap
-              onStart={handleOpenReviewBook}
-              onManage={() => setShowReview(true)}
-              refreshKey={reviewDue}
-            />
-          </section>
-
-          {/* ── 完書誌：記錄邊一日睇完邊本書 ── */}
-          <CompletionLog books={savedBooks} refreshKey={completionTick} />
-
-          {/* ── 統計：趨勢／熱圖／速度 合埋一格，用分頁切換 ── */}
-          <section>
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <h2 className="font-serif-tc text-lg sm:text-xl font-bold text-gray-900">統計</h2>
-              <div role="tablist" aria-label="統計類別" className="flex gap-1 bg-gray-100 p-1 rounded-xl">
-                {([['trend', '30 天趨勢'], ['heat', '閱讀熱圖'], ['speed', '閱讀速度']] as const).map(([k, label]) => (
-                  <button
-                    key={k}
-                    role="tab"
-                    aria-selected={statsTab === k}
-                    onClick={() => setStatsTab(k)}
-                    className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${statsTab === k ? 'bg-white text-gray-900 font-medium shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {statsTab === 'trend' && <ReadingTrend />}
-            {statsTab === 'heat' && <ReadingHeatmap />}
-            {statsTab === 'speed' && <SpeedChart />}
-          </section>
-
-          {/* RSS 訂閱文章 */}
-          <FeedPanel onReadArticle={handleReadArticle} />
+          )}
         </div>
       ) : (
         <Reader

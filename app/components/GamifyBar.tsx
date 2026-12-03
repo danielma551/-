@@ -31,51 +31,54 @@ export default function GamifyBar() {
       {/* 標題列 */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center space-x-2">
-          <div className="w-1 h-5 bg-indigo-500 rounded-full" />
-          <h2 className="text-base font-semibold text-indigo-600">閱讀冒險</h2>
-          <span className="text-xs bg-indigo-50 text-indigo-600 border border-indigo-100 px-2 py-0.5 rounded-full font-semibold">
+          <div className="w-1.5 h-5 rounded-full" style={{ background: '#FF7A59' }} />
+          <h2 className="text-base font-bold" style={{ color: '#2E2A26' }}>閱讀冒險</h2>
+          <span
+            className="text-xs px-2.5 py-0.5 rounded-full font-bold"
+            style={{ background: '#FFE3D9', color: '#C2410C', border: '1px solid rgba(194,65,12,0.18)' }}
+          >
             Lv.{lv.level} {lv.title}
           </span>
         </div>
         {/* 右側：連續打卡 + 擊殺 */}
-        <div className="flex items-center gap-3 text-xs text-gray-400">
+        <div className="flex items-center gap-3 text-xs font-medium" style={{ color: '#7A6E63' }}>
           <span title="連續閱讀天數">🔥 {stats.streak} 天</span>
           <span title="累計擊敗怪物">⚔️ {stats.kills} 隻</span>
         </div>
       </div>
 
       {fresh ? (
-        <p className="text-sm text-gray-300 text-center py-2">
+        <p className="text-sm text-center py-2" style={{ color: '#A39886' }}>
           設定閱讀目標即可召喚怪物，每讀一句就是一次攻擊 ⚔️
         </p>
       ) : (
         <>
           {/* XP 進度條 */}
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div className="flex-1 h-2.5 rounded-full overflow-hidden" style={{ background: '#F6EFE4' }}>
               <div
                 className="h-full rounded-full"
                 style={{
                   width: `${Math.min(lv.progress * 100, 100)}%`,
-                  background: 'linear-gradient(90deg,#818cf8,#4f46e5)',
+                  background: 'linear-gradient(90deg, #FFD166, #FF7A59)',
                   transformOrigin: 'left center',
                   transform: animated ? 'scaleX(1)' : 'scaleX(0)',
                   transition: 'transform 600ms var(--ease-out)',
                 }}
               />
             </div>
-            <span className="text-xs text-gray-400 tabular-nums whitespace-nowrap">
+            <span className="text-xs tabular-nums whitespace-nowrap font-medium" style={{ color: '#7A6E63' }}>
               {lv.xpInLevel} / {lv.xpNeeded} XP
             </span>
           </div>
           {/* 擊殺明細（有擊殺先顯示） */}
           {stats.kills > 0 && (
-            <div className="flex items-center gap-3 mt-2.5">
+            <div className="flex items-center gap-3 mt-2.5 flex-wrap">
               {MONSTERS.map(m => {
                 const n = gamifyStorage.get().kills[m.id] ?? 0
                 if (n === 0) return null
                 return (
-                  <span key={m.id} className="text-xs text-gray-400" title={`${m.name} ×${n}`}>
+                  <span key={m.id} className="text-xs" style={{ color: '#8A7E71' }} title={`${m.name} ×${n}`}>
                     {m.emoji} ×{n}
                   </span>
                 )

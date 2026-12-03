@@ -105,25 +105,37 @@
   box-shadow: none !important;
 }
 
-/* ── 卡通主題：覆蓋閱讀器同面板嘅 Tailwind 色 ── */
+/* ── 卡通主題：建立清晰陰影階層（主角硬陰影、次要卡幼邊留白、書封立體書脊）── */
 .cartoon-reader .bg-white,
 .cc-app .bg-white { background: var(--cc-surface) !important; }
 
+/* 只有明確標記為主角卡（.cc-hero-card）同主按鈕先保留硬陰影，避免全場視覺疲勞 */
+.cc-app .cc-hero-card {
+  border: 2.5px solid var(--cc-line) !important;
+  border-radius: var(--cc-radius) !important;
+  box-shadow: var(--cc-shadow) !important;
+}
+
 .cartoon-reader .shadow-sm,
 .cartoon-reader .shadow,
+.cc-app .shadow-sm,
+.cc-app .shadow {
+  box-shadow: 0 2px 10px rgba(46, 42, 38, 0.05) !important;
+}
+
 .cartoon-reader .shadow-md,
 .cartoon-reader .shadow-lg,
 .cartoon-reader .shadow-xl,
 .cartoon-reader .shadow-2xl,
-.cc-app .shadow-sm,
-.cc-app .shadow,
 .cc-app .shadow-xl,
-.cc-app .shadow-2xl { box-shadow: var(--cc-shadow) !important; }
+.cc-app .shadow-2xl {
+  box-shadow: 0 10px 28px rgba(46, 42, 38, 0.10) !important;
+}
 
 .cartoon-reader .rounded-xl,
 .cartoon-reader .rounded-2xl,
 .cc-app .rounded-xl,
-.cc-app .rounded-2xl { border-radius: var(--cc-radius) !important; }
+.cc-app .rounded-2xl { border-radius: 20px !important; }
 
 .cartoon-reader .bg-indigo-600,
 .cartoon-reader .bg-blue-600,
@@ -135,34 +147,34 @@
 .cartoon-reader .border-gray-100,
 .cartoon-reader .border-gray-200,
 .cc-app .border-gray-100,
-.cc-app .border-gray-200 { border-color: var(--cc-line) !important; }
+.cc-app .border-gray-200 { border-color: rgba(46, 42, 38, 0.14) !important; }
 
-/* 面板：只喺浮層（fixed）加粗邊，避免閱讀區大框 */
+/* 面板：只喺浮層（fixed）加清脆墨線，避免閱讀區大框 */
 .cartoon-reader .fixed [class*="rounded"].bg-white {
-  border: 2px solid var(--cc-line);
+  border: 1.5px solid rgba(46, 42, 38, 0.22);
 }
 
-/* 閱讀器原有嘅句子卡（rounded-2xl shadow-2xl）：貼紙卡化 */
+/* 閱讀器預設模式嘅句子卡：收斂框線，減輕長讀壓迫感 */
 .cartoon-reader.cc-default [class*="rounded-2xl"][class*="shadow-2xl"] {
   background: var(--cc-surface) !important;
-  border: 3px solid var(--cc-line) !important;
+  border: 1.5px solid rgba(46, 42, 38, 0.16) !important;
   border-radius: var(--cc-radius) !important;
-  box-shadow: var(--cc-shadow) !important;
+  box-shadow: 0 8px 28px rgba(46, 42, 38, 0.07) !important;
 }
 
 /* 閱讀器底部按鈕 */
 .cc-nav button {
-  border: 3px solid var(--cc-line) !important;
+  border: 2px solid var(--cc-line) !important;
   border-radius: 999px !important;
-  box-shadow: var(--cc-shadow-sm) !important;
+  box-shadow: 2px 2px 0 var(--cc-line) !important;
   font-weight: 800 !important;
   color: var(--cc-text) !important;
 }
-.cc-nav button:active { transform: translate(3px, 3px); box-shadow: none !important; }
+.cc-nav button:active { transform: translate(2px, 2px); box-shadow: none !important; }
 .cc-nav .cc-next { background: var(--cc-primary) !important; }
 .cc-nav .cc-prev { background: var(--cc-surface) !important; }
 
-/* 統一舊有強調色（indigo／amber）到卡通色系 */
+/* 統一舊有強調色（indigo／amber）到暖系色盤 */
 .cartoon-reader .text-indigo-600,
 .cartoon-reader .text-indigo-700,
 .cc-app .text-indigo-600,
@@ -174,68 +186,93 @@
 .cartoon-reader .border-indigo-400,
 .cc-app .border-indigo-400 { border-color: var(--cc-line) !important; }
 
-/* 紙本模式：同卡通預設一樣嘅奶油底＋貼紙卡 */
+/* 紙本閱讀模式：極簡靜奢暖宣紙（去微斜、去粗黑框、去太陽星星雜訊，把專注還返畀文字） */
 .cartoon-reader.cc-paper {
-  background-color: #FFF4E6 !important;
-  background-image: radial-gradient(rgba(46, 42, 38, .06) 1.5px, transparent 1.5px) !important;
-  background-size: 24px 24px !important;
+  background-color: #FAF6ED !important;
+  background-image: none !important;
 }
 .cc-paper-card {
-  background: #FFFFFF;
-  border: 3px solid #2E2A26;
-  border-radius: 24px;
-  box-shadow: 5px 5px 0 #2E2A26;
-  transform: rotate(-0.6deg);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
 }
 .cc-paper-stamp {
-  position: absolute; left: 36px; top: -18px;
   display: inline-flex; align-items: center; gap: 6px;
-  background: #6ED3B6; border: 3px solid #2E2A26; border-radius: 999px;
-  padding: 5px 14px; font-size: 12px; font-weight: 800; color: #2E2A26;
-  box-shadow: 3px 3px 0 #2E2A26; transform: rotate(-2deg);
-  font-family: var(--cc-font); white-space: nowrap; max-width: calc(100% - 72px);
-  overflow: hidden; text-overflow: ellipsis;
+  font-size: 12px; font-weight: 500; letter-spacing: 0.18em; color: #A89C88;
+  white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }
-.cc-paper-sun { position: absolute; right: 26px; top: 22px; width: 58px; height: 58px; }
-.cc-paper-star { position: absolute; left: 30px; bottom: 26px; width: 26px; height: 26px; }
-@media (max-width: 640px) {
-  .cc-paper-stamp { left: 18px; top: -16px; font-size: 11px; padding: 4px 10px; }
-  .cc-paper-sun { width: 44px; height: 44px; right: 16px; top: 14px; }
-  .cc-paper-star { display: none; }
-}
+.cc-paper-sun,
+.cc-paper-star { display: none !important; }
 
-/* ── 首頁（書架）統一：卡片、標題、書封、按鈕 ── */
-.cc-app [class*="rounded-2xl"].bg-white,
-.cc-app [class*="rounded-xl"].bg-white {
-  border: 2.5px solid var(--cc-line) !important;
-  box-shadow: var(--cc-shadow-sm) !important;
-  border-radius: var(--cc-radius) !important;
+/* ── 首頁（書架）統一階層：次要卡幼邊留白、書封自然立體書脊、主按鈕保留卡通手感 ── */
+.cc-app [class*="rounded-2xl"].bg-white:not(.cc-hero-card),
+.cc-app [class*="rounded-xl"].bg-white:not(.cc-hero-card) {
+  border: 1.5px solid rgba(46, 42, 38, 0.14) !important;
+  box-shadow: 0 2px 10px rgba(46, 42, 38, 0.04) !important;
+  border-radius: 20px !important;
 }
 .cc-app h1,
 .cc-app h2,
-.cc-app h3,
-.cc-app .font-serif-tc {
-  font-family: var(--cc-font) !important;
-  font-weight: 800 !important;
+.cc-app h3 {
+  font-family: var(--cc-font);
+  font-weight: 800;
   letter-spacing: .01em;
 }
+/* 完書誌保留書卷宋體點睛，唔強行改圓體 */
+.cc-app .font-serif-editorial {
+  font-family: 'Songti TC', 'Noto Serif TC', 'Source Han Serif TC', Georgia, serif !important;
+}
+/* 書封：拿走 3px 粗黑框，改用真實精裝書微陰影，突出封面本身美感 */
 .cc-app [class*="aspect-[2/3]"] {
-  border: 3px solid var(--cc-line) !important;
-  border-radius: 16px !important;
-  box-shadow: 4px 4px 0 var(--cc-line) !important;
+  border: 1px solid rgba(46, 42, 38, 0.12) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 6px 16px rgba(46, 42, 38, 0.14), 0 1px 3px rgba(46, 42, 38, 0.08) !important;
+  transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+}
+.cc-app .group:hover [class*="aspect-[2/3]"] {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(46, 42, 38, 0.18), 0 2px 6px rgba(46, 42, 38, 0.10) !important;
 }
 .cc-app button.bg-indigo-600,
 .cc-app button.bg-blue-600,
 .cc-app button.bg-amber-500,
-.cc-app button.bg-amber-400 {
-  border: 3px solid var(--cc-line) !important;
+.cc-app button.bg-amber-400,
+.cc-app label.bg-indigo-600 {
+  border: 2px solid var(--cc-line) !important;
   border-radius: 999px !important;
-  box-shadow: var(--cc-shadow-sm) !important;
+  box-shadow: 2.5px 2.5px 0 var(--cc-line) !important;
   color: var(--cc-text) !important;
   font-weight: 800 !important;
 }
 .cc-app button.bg-amber-500,
 .cc-app button.bg-amber-400 { background: var(--cc-accent) !important; }
+
+/* 首頁分頁膠囊列 */
+.cc-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1.5px solid rgba(46, 42, 38, 0.16);
+}
+.cc-tab {
+  padding: 7px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cc-muted);
+  transition: background 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+.cc-tab:hover { color: var(--cc-text); }
+.cc-tab-active {
+  background: var(--cc-text);
+  color: #FFFDF8 !important;
+  box-shadow: 0 2px 6px rgba(46, 42, 38, 0.18);
+}
 
 /* 紅色「已讀」印章 */
 .read-seal {
