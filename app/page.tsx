@@ -1237,26 +1237,8 @@ export default function Home() {
               )}
               <span className="hidden sm:inline text-xs text-gray-400">· 每本書計 · 達標嘅書封面會有 ✅</span>
             </div>
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-5 gap-y-8">
-              {/* 🎧 錄音文件夾卡（書架主頁先顯示） */}
-              {!openFolder && audioBooks.length > 0 && (
-                <div className="group cursor-pointer book-card-animate" onClick={() => setOpenFolder('audio')}>
-                  <div className="relative w-full aspect-[2/3] rounded-lg overflow-hidden shadow-md group-hover:shadow-xl transition-shadow duration-200"
-                    style={{ background: 'linear-gradient(160deg,#818cf8,#4f46e5)' }}>
-                    {/* 文件夾耳仔 */}
-                    <div className="absolute top-3 left-3 w-1/3 h-3 rounded-t-md" style={{ background: 'rgba(255,255,255,0.35)' }} />
-                    <div className="absolute inset-x-3 top-6 bottom-3 rounded-md flex flex-col items-center justify-center gap-2"
-                      style={{ background: 'rgba(255,255,255,0.18)', border: '1px solid rgba(255,255,255,0.35)' }}>
-                      <span className="text-4xl">🎧</span>
-                      <span className="text-white font-semibold text-sm">錄音</span>
-                      <span className="text-white/80 text-xs">{audioBooks.length} 本</span>
-                    </div>
-                  </div>
-                  <p className="mt-2 text-xs text-gray-700 font-medium">🎧 錄音文件夾</p>
-                  <p className="text-xs text-gray-400 mt-0.5">mp3 轉文字</p>
-                </div>
-              )}
-              {(openFolder === 'audio' ? audioBooks : shelfBooks).map((book, bookIndex) => {
+            {(() => {
+              const renderBookCard = (book: BookData, bookIndex: number) => {
                 const progress = book.sentences.length > 0
                   ? Math.round(((book.currentIndex + 1) / book.sentences.length) * 100)
                   : 0
@@ -1289,9 +1271,7 @@ export default function Home() {
                         return (
                           <div className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center">
                             <svg width="36" height="36" viewBox="0 0 36 36" style={{ position: 'absolute', inset: 0 }}>
-                              {/* 軌道 */}
                               <circle cx="18" cy="18" r={r} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="3" />
-                              {/* 進度 */}
                               <circle
                                 cx="18" cy="18" r={r}
                                 fill="none"
@@ -1303,7 +1283,6 @@ export default function Home() {
                                 transform="rotate(-90 18 18)"
                               />
                             </svg>
-                            {/* 中間百分比文字 */}
                             <span style={{ fontSize: 9, fontWeight: 600, color: 'rgba(255,255,255,0.9)', lineHeight: 1, position: 'relative', zIndex: 1 }}>
                               {progress}%
                             </span>
@@ -1435,8 +1414,74 @@ export default function Home() {
                     </div>
                   </div>
                 )
-              })}
-            </div>
+              }
+
+              // 🎧 錄音文件夾入面：維持單一列表
+              if (openFolder === 'audio') {
+                return (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-5 gap-y-8">
+                    {audioBooks.map((book, i) => renderBookCard(book, i))}
+                  </div>
+                )
+              }
+
+              const booksWithCover = shelfBooks.filter(b => !!b.coverImage)
+              const booksWithoutCover = shelfBooks.filter(b => !b.coverImage)
+              const audioFolderCard = audioBooks.length > 0 ? (
+                <div className="group cursor-pointer book-card-animate" onClick={() => setOpenFolder('audio')}>
+                  <div className="relative w-full aspect-[2/3] rounded-lg overflow-hidden shadow-md group-hover:shadow-xl transition-shadow duration-200"
+                    style={{ background: 'linear-gradient(160deg,#818cf8,#4f46e5)' }}>
+                    <div className="absolute top-3 left-3 w-1/3 h-3 rounded-t-md" style={{ background: 'rgba(255,255,255,0.35)' }} />
+                    <div className="absolute inset-x-3 top-6 bottom-3 rounded-md flex flex-col items-center justify-center gap-2"
+                      style={{ background: 'rgba(255,255,255,0.18)', border: '1px solid rgba(255,255,255,0.35)' }}>
+                      <span className="text-4xl">🎧</span>
+                      <span className="text-white font-semibold text-sm">錄音</span>
+                      <span className="text-white/80 text-xs">{audioBooks.length} 本</span>
+                    </div>
+                  </div>
+                  <p className="mt-2.5 text-xs text-gray-800 font-semibold">🎧 錄音文件夾</p>
+                  <p className="text-[11px] text-gray-400 mt-0.5">mp3 轉文字</p>
+                </div>
+              ) : null
+
+              return (
+                <div className="space-y-10">
+                  {/* 第一類：有封面嘅書 */}
+                  {(booksWithCover.length > 0 || (audioFolderCard && booksWithoutCover.length === 0)) && (
+                    <section>
+                      <div className="flex items-center gap-3 mb-4">
+                        <h2 className="text-sm sm:text-base font-bold" style={{ color: '#2E2A26' }}>有封面</h2>
+                        <span className="text-xs tabular-nums px-2 py-0.5 rounded-full" style={{ background: 'rgba(46,42,38,0.07)', color: '#7A6E63' }}>
+                          {booksWithCover.length} 本
+                        </span>
+                        <div className="flex-1 h-px" style={{ background: 'rgba(46,42,38,0.10)' }} />
+                      </div>
+                      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-5 gap-y-8">
+                        {audioFolderCard}
+                        {booksWithCover.map((book, i) => renderBookCard(book, i))}
+                      </div>
+                    </section>
+                  )}
+
+                  {/* 第二類：未設封面嘅書 */}
+                  {booksWithoutCover.length > 0 && (
+                    <section>
+                      <div className="flex items-center gap-3 mb-4">
+                        <h2 className="text-sm sm:text-base font-bold" style={{ color: '#5C5449' }}>未設封面</h2>
+                        <span className="text-xs tabular-nums px-2 py-0.5 rounded-full" style={{ background: 'rgba(46,42,38,0.07)', color: '#7A6E63' }}>
+                          {booksWithoutCover.length} 本
+                        </span>
+                        <div className="flex-1 h-px" style={{ background: 'rgba(46,42,38,0.10)' }} />
+                      </div>
+                      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-5 gap-y-8">
+                        {booksWithCover.length === 0 && audioFolderCard}
+                        {booksWithoutCover.map((book, i) => renderBookCard(book, i))}
+                      </div>
+                    </section>
+                  )}
+                </div>
+              )
+            })()}
             </>
           )}
           </>
