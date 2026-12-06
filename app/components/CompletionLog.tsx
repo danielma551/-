@@ -5,8 +5,9 @@
 // 兩種檢視：編年時間軸（按年／月歸檔，帶朱砂「閱畢」印章）＋ 藏書畫廊（書封展架）
 
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, X, Pencil, Trash2, BookCheck, LayoutGrid, List, Sparkles } from 'lucide-react'
-import { BookCompletion, BookData, completionStorage } from '../utils/storage'
+import { Plus, X, Pencil, Trash2, BookCheck, LayoutGrid, List, Sparkles, Award } from 'lucide-react'
+import { BookCompletion, BookData, completionStorage, bookReadingStorage, reviewStorage } from '../utils/storage'
+import { spiritWorldStorage, SealDef } from '../utils/spiritWorld'
 
 const CN_MONTHS = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月']
 const CN_WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六']
@@ -52,6 +53,8 @@ export default function CompletionLog({ books = [], refreshKey }: CompletionLogP
   const [items, setItems] = useState<BookCompletion[]>([])
   const [view, setView] = useState<'timeline' | 'gallery'>('timeline')
   const [yearFilter, setYearFilter] = useState<string>('all')
+  const [activeSeal, setActiveSeal] = useState<SealDef>(() => spiritWorldStorage.getActiveSeal())
+  const [bookplateItem, setBookplateItem] = useState<BookCompletion | null>(null)
 
   // 新增／編輯彈窗狀態
   const [modalOpen, setModalOpen] = useState(false)
@@ -76,10 +79,16 @@ export default function CompletionLog({ books = [], refreshKey }: CompletionLogP
     [books, nonBookIds]
   )
 
-  const reload = () => setItems(completionStorage.getAll().filter(c => !nonBookIds.has(c.bookId)))
+  const reload = () => {
+    setItems(completionStorage.getAll().filter(c => !nonBookIds.has(c.bookId)))
+    setActiveSeal(spiritWorldStorage.getActiveSeal())
+  }
 
   useEffect(() => {
     reload()
+    const onSpirit = () => setActiveSeal(spiritWorldStorage.getActiveSeal())
+    window.addEventListener('msw-spirit-change', onSpirit)
+    return () => window.removeEventListener('msw-spirit-change', onSpirit)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshKey, nonBookIds])
 
@@ -424,20 +433,34 @@ export default function CompletionLog({ books = [], refreshKey }: CompletionLogP
                                 )}
                               </div>
 
-                              {/* 右側朱砂「閱畢」印章 + hover 編輯／刪除 */}
+                              {/* 右側裝備藏書印章 + 藏書票／編輯／刪除 */}
                               <div className="flex flex-col items-end gap-2 flex-shrink-0">
-                                <span
-                                  className="font-serif-tc text-[11px] font-bold tracking-widest px-1.5 py-0.5 rounded-[4px] select-none"
+                                <button
+                                  type="button"
+                                  onClick={(e) => { e.stopPropagation(); setBookplateItem(c) }}
+                                  className="font-serif-editorial text-[11px] font-bold tracking-widest px-1.5 py-0.5 select-none transition-transform hover:scale-105"
                                   style={{
-                                    color: '#B44C3A',
-                                    border: '1px solid rgba(180, 76, 58, 0.45)',
+                                    color: activeSeal.color,
+                                    border: `1.5px solid ${activeSeal.color}`,
+                                    borderRadius: activeSeal.shape === 'round' ? '999px' : activeSeal.shape === 'oval' ? '10px' : '4px',
                                     background: 'rgba(180, 76, 58, 0.03)',
                                   }}
+                                  title="打開通關藏書票"
                                 >
-                                  閱畢
-                                </span>
-                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  {activeSeal.text}
+                                </button>
+                                <div className="flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                                   <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); setBookplateItem(c) }}
+                                    className="p-1 rounded-md hover:bg-amber-50"
+                                    style={{ color: '#9A6B26' }}
+                                    title="通關藏書票"
+                                  >
+                                    <Award className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
                                     onClick={(e) => { e.stopPropagation(); openEditModal(c) }}
                                     className="p-1 rounded-md hover:bg-stone-100"
                                     style={{ color: '#8C8172' }}
@@ -446,6 +469,7 @@ export default function CompletionLog({ books = [], refreshKey }: CompletionLogP
                                     <Pencil className="w-3.5 h-3.5" />
                                   </button>
                                   <button
+                                    type="button"
                                     onClick={(e) => handleDelete(c, e)}
                                     className="p-1 rounded-md hover:bg-red-50 hover:text-red-600"
                                     style={{ color: '#A39886' }}
@@ -496,17 +520,21 @@ export default function CompletionLog({ books = [], refreshKey }: CompletionLogP
                         </p>
                       )}
                     </div>
-                    {/* 右上角微型朱砂印 */}
-                    <span
-                      className="absolute top-2 right-2 font-serif-tc text-[10px] font-bold px-1.5 py-0.5 rounded-[4px] backdrop-blur-sm"
+                    {/* 右上角微型藏書印（撳一下開通關藏書票） */}
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setBookplateItem(c) }}
+                      className="absolute top-2 right-2 font-serif-editorial text-[10px] font-bold px-1.5 py-0.5 backdrop-blur-sm"
                       style={{
-                        background: 'rgba(253, 251, 247, 0.9)',
-                        color: '#B44C3A',
-                        border: '1px solid rgba(180, 76, 58, 0.45)',
+                        background: 'rgba(253, 251, 247, 0.92)',
+                        color: activeSeal.color,
+                        border: `1.5px solid ${activeSeal.color}`,
+                        borderRadius: activeSeal.shape === 'round' ? '999px' : activeSeal.shape === 'oval' ? '10px' : '4px',
                       }}
+                      title="打開通關藏書票"
                     >
-                      閱畢
-                    </span>
+                      {activeSeal.text}
+                    </button>
                   </div>
                   {/* 展牌式底座文字 */}
                   <div className="mt-2.5 pt-2 border-t" style={{ borderColor: '#EAE4D7' }}>
@@ -653,6 +681,147 @@ export default function CompletionLog({ books = [], refreshKey }: CompletionLogP
           </form>
         </div>
       )}
+
+      {/* 🏆 通關藏書票（Ex Libris Bookplate）彈窗 */}
+      {bookplateItem && (() => {
+        const meta = getBookMeta(bookplateItem)
+        const dt = formatEditorialDate(bookplateItem.date)
+        const readDaysMap = bookReadingStorage.getBookDays(bookplateItem.bookId)
+        const daysCount = Object.values(readDaysMap).filter(n => n > 0).length
+        const matchingNotes = reviewStorage.getAll().filter(n => (n.source || '').trim() === bookplateItem.bookTitle.trim())
+        const quoteText = bookplateItem.note?.trim() || matchingNotes[0]?.text || ''
+        const totalSentences = meta?.sentences?.length || 0
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            style={{ background: 'rgba(24, 20, 16, 0.58)', backdropFilter: 'blur(4px)' }}
+            onClick={() => setBookplateItem(null)}
+          >
+            <div
+              onClick={e => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl p-3 shadow-2xl"
+              style={{
+                background: '#FAF5EA',
+                border: '1px solid #DFD3BC',
+                animation: 'panel-in 180ms var(--ease-out) both',
+              }}
+            >
+              {/* 藏書票雙線裝幀內框 */}
+              <div
+                className="rounded-xl p-6 relative"
+                style={{
+                  border: '1.5px solid rgba(154, 107, 38, 0.35)',
+                  background: 'radial-gradient(circle at top right, rgba(255,248,230,0.9), #FDFBF7 70%)',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setBookplateItem(null)}
+                  className="absolute top-3 right-3 p-1.5 rounded-full hover:bg-stone-100"
+                  style={{ color: '#9C8F7A' }}
+                  aria-label="關閉藏書票"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+
+                <p className="text-[10px] tracking-[0.28em] uppercase text-center" style={{ color: '#9A6B26' }}>
+                  EX LIBRIS · SPIRIT WORLD
+                </p>
+                <p className="text-[11px] text-center mt-1" style={{ color: '#A39886' }}>
+                  通關藏書票
+                </p>
+
+                {/* 書封＋書名 */}
+                <div className="mt-5 flex items-center gap-4">
+                  <div
+                    className="w-16 aspect-[2/3] rounded-md overflow-hidden shadow-md shrink-0 flex items-center justify-center p-1.5 relative"
+                    style={meta?.coverImage
+                      ? { backgroundImage: `url(${meta.coverImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+                      : { background: meta?.coverColor || hashSpine(bookplateItem.bookTitle) }}
+                  >
+                    {!meta?.coverImage && (
+                      <span className="font-serif-editorial text-[9px] text-center line-clamp-4" style={{ color: '#F7F1E5' }}>
+                        {bookplateItem.bookTitle}
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-serif-editorial text-xl font-bold leading-snug" style={{ color: '#2B2620' }}>
+                      《{bookplateItem.bookTitle}》
+                    </h3>
+                    <p className="text-xs mt-1.5 tabular-nums" style={{ color: '#7D7365' }}>
+                      閱畢於 {dt.shortDot} {dt.weekday}
+                    </p>
+                    {bookplateItem.favorite && (
+                      <span
+                        className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full mt-2"
+                        style={{ background: 'rgba(180, 76, 58, 0.1)', color: '#B44C3A' }}
+                      >
+                        ✦ 值得重讀典藏
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* 統計三格 */}
+                <div
+                  className="grid grid-cols-3 gap-2 mt-5 py-3 px-2 rounded-xl text-center border"
+                  style={{ background: 'rgba(255,255,255,0.75)', borderColor: '#EAE1CF' }}
+                >
+                  <div>
+                    <p className="text-base font-bold tabular-nums" style={{ color: '#2B2620' }}>
+                      {daysCount > 0 ? `${daysCount} 日` : '—'}
+                    </p>
+                    <p className="text-[10px] mt-0.5" style={{ color: '#8C8172' }}>閱讀天數</p>
+                  </div>
+                  <div className="border-x" style={{ borderColor: '#EAE1CF' }}>
+                    <p className="text-base font-bold tabular-nums" style={{ color: '#2B2620' }}>
+                      {totalSentences > 0 ? totalSentences.toLocaleString() : '—'}
+                    </p>
+                    <p className="text-[10px] mt-0.5" style={{ color: '#8C8172' }}>全書句數</p>
+                  </div>
+                  <div>
+                    <p className="text-base font-bold tabular-nums" style={{ color: '#2B2620' }}>
+                      {matchingNotes.length} 條
+                    </p>
+                    <p className="text-[10px] mt-0.5" style={{ color: '#8C8172' }}>摘錄筆記</p>
+                  </div>
+                </div>
+
+                {/* 精選金句／留念 */}
+                {quoteText && (
+                  <blockquote
+                    className="mt-4 px-3.5 py-2.5 rounded-lg text-xs sm:text-sm leading-relaxed border-l-2"
+                    style={{ background: 'rgba(247,242,231,0.7)', borderColor: '#C59B5F', color: '#4A4238' }}
+                  >
+                    「{quoteText.length > 120 ? quoteText.slice(0, 120) + '…' : quoteText}」
+                  </blockquote>
+                )}
+
+                {/* 底部落款＋裝備印章 */}
+                <div className="mt-5 pt-4 border-t flex items-center justify-between" style={{ borderColor: '#EAE1CF' }}>
+                  <div className="text-[11px]" style={{ color: '#9C8F7A' }}>
+                    <p>Spirit World 藏書印記</p>
+                    <p className="text-[10px] mt-0.5 opacity-80">印章：{activeSeal.name}</p>
+                  </div>
+                  <span
+                    className="font-serif-editorial text-sm font-bold tracking-[0.2em] px-2.5 py-1 border-2 select-none"
+                    style={{
+                      color: activeSeal.color,
+                      borderColor: activeSeal.color,
+                      borderRadius: activeSeal.shape === 'round' ? '999px' : activeSeal.shape === 'oval' ? '14px' : '5px',
+                      transform: 'rotate(-4deg)',
+                    }}
+                  >
+                    {activeSeal.text}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
     </section>
   )
 }

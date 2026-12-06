@@ -26,6 +26,7 @@ import SpeedChart from './components/SpeedChart'
 import FeedPanel from './components/FeedPanel'
 import ColumnBookView from './components/ColumnBookView'
 import GamifyBar from './components/GamifyBar'
+import SpiritStudy from './components/SpiritStudy'
 import VocabPractice from './components/VocabPractice'
 import SearchPanel from './components/SearchPanel'
 import { generateBookId, BookData, reviewStorage, isAudioBook } from './utils/storage'
@@ -1487,10 +1488,11 @@ export default function Home() {
           </>
           )}
 
-          {/* ── 今日分頁：閱讀冒險 ＋ 快速筆記 ＋ 每日練習 ＋ 温習 ＋ RSS ── */}
+          {/* ── 今日分頁：閱讀冒險 ＋ 精神書房 ＋ 快速筆記 ＋ 每日練習 ＋ 温習 ＋ RSS ── */}
           {homeTab === 'today' && (
             <section className="space-y-6">
               <GamifyBar />
+              <SpiritStudy refreshKey={completionTick} />
               <div className="grid gap-4 sm:grid-cols-2">
                 {/* ✍️ 快速筆記：隨手記，即刻入温習循環 */}
                 <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm flex flex-col gap-2">

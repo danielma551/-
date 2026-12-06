@@ -42,6 +42,7 @@ import GlossaryCard from './GlossaryCard'
 import { EXTERNAL_BOOK_ID, lookupGlossary, getGlossary } from '../utils/externalReading'
 import { REVIEW_BOOK_ID, REVIEW_NOTE_PREFIX, parseReviewPage, isReviewedToday } from '../utils/reviewBook'
 import { monsterForGoal, xpForGoal, gamifyStorage, fireConfetti, getStreak, levelForXP, getStreakMultiplier, getDailyChallenge, updateDailyChallenge, DailyChallenge } from '../utils/gamify'
+import { spiritWorldStorage, MonsterLootResult } from '../utils/spiritWorld'
 
 // 圖片句：EPUB 用 data:image/，網頁／微信文章用 img:https://…
 const isImageSentence = (s: string | undefined): boolean =>
@@ -102,7 +103,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
   const [startIndex, setStartIndex] = useState(initialIndex)
   const [goalCompleted, setGoalCompleted] = useState(false)
   // 遊戲化勝利資訊：只在非墨水屏模式設定（墨水屏保持原有完成畫面）
-  const [victory, setVictory] = useState<{ emoji: string; name: string; xp: number; earnedXP: number; multiplier: number; streak: number; todayKills: number; totalXP: number } | null>(null)
+  const [victory, setVictory] = useState<{ emoji: string; name: string; xp: number; earnedXP: number; multiplier: number; streak: number; todayKills: number; totalXP: number; loot?: MonsterLootResult } | null>(null)
   // 💎 幸運加成：隨機觸發，顯示炫目卡片
   const [luckyReward, setLuckyReward] = useState<{ xp: number; emoji: string; label: string; color: string; shadow: string } | null>(null)
   const [luckyFading, setLuckyFading] = useState(false)
@@ -489,6 +490,8 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
         const earnedXP = Math.round(baseXP * multiplier)
         gamifyStorage.addXP(earnedXP)
         gamifyStorage.recordKill(monster.id)
+        // 🎁 戰利品掉落（靈氣 + 稀有藏書印章 / 靈感回響 / 靈氣寶箱）
+        const loot = spiritWorldStorage.rollMonsterLoot(monster.id)
         // 每日挑戰：更新「擊殺怪獸」進度
         const updatedCh = updateDailyChallenge('kill_monsters', 1)
         setDailyChallenge({ ...updatedCh })
@@ -500,7 +503,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
         // 戰果任何模式都顯示（墨水屏用靜態無動畫版本）；彩帶只在非墨水屏模式
         const totalXP = gamifyStorage.get().xp
         setDisplayXP(totalXP)
-        setVictory({ emoji: monster.emoji, name: monster.name, xp: baseXP, earnedXP, multiplier, streak, todayKills: gamifyStorage.getTodayKills(), totalXP })
+        setVictory({ emoji: monster.emoji, name: monster.name, xp: baseXP, earnedXP, multiplier, streak, todayKills: gamifyStorage.getTodayKills(), totalXP, loot })
         if (!einkMode) fireConfetti(120)
       }
     }
@@ -3955,10 +3958,63 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
               </>
             )}
 
+            {/* 🎁 戰利品掉落（不可預測小驚喜：稀有印章 / 靈感回響 / 靈氣寶箱） */}
+            {victory.loot && (
+              <div
+                style={{
+                  marginTop: 14, padding: '11px 14px', textAlign: 'left',
+                  background: isEink ? '#fff' : '#FDF8EE',
+                  border: isEink ? '1.5px solid #000' : '1px solid #EBD9B2',
+                  borderRadius: isEink ? 0 : 12,
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span style={{ fontSize: 12, fontWeight: 700, color: isEink ? '#000' : '#92400E' }}>
+                    🎁 戰利品掉落
+                  </span>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: isEink ? '#000' : '#B45309' }}>
+                    ✦ +{victory.loot.auraGained} 靈氣
+                  </span>
+                </div>
+                {victory.loot.droppedSeal && (
+                  <div className="mt-2 flex items-center gap-2.5">
+                    <span
+                      className="font-serif-editorial text-xs font-bold px-2 py-0.5 border-2 shrink-0"
+                      style={{
+                        color: isEink ? '#000' : victory.loot.droppedSeal.color,
+                        borderColor: isEink ? '#000' : victory.loot.droppedSeal.color,
+                        borderRadius: victory.loot.droppedSeal.shape === 'round' ? 999 : victory.loot.droppedSeal.shape === 'oval' ? 10 : 4,
+                      }}
+                    >
+                      {victory.loot.droppedSeal.text}
+                    </span>
+                    <span style={{ fontSize: 12, color: isEink ? '#000' : '#4A4238', lineHeight: 1.45 }}>
+                      獲得稀有藏書印章<strong>「{victory.loot.droppedSeal.name}」</strong>！可喺精神書房裝備。
+                    </span>
+                  </div>
+                )}
+                {victory.loot.echoQuote && (
+                  <div className="mt-2">
+                    <p style={{ fontSize: 11, color: isEink ? '#333' : '#8A7355', margin: 0 }}>
+                      ✨ 靈感回響 · {victory.loot.echoQuote.source}
+                    </p>
+                    <p style={{ fontSize: 12, color: isEink ? '#000' : '#3A342B', margin: '3px 0 0', lineHeight: 1.55 }}>
+                      「{victory.loot.echoQuote.text}」
+                    </p>
+                  </div>
+                )}
+                {victory.loot.bonusChest && (
+                  <p style={{ fontSize: 12, color: isEink ? '#000' : '#7C4A15', margin: '5px 0 0' }}>
+                    ✨ 發現隱藏靈氣寶箱，額外獲得 <strong>+{victory.loot.bonusChest} 靈氣</strong>！
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* 🎯 達標小結：今日仲差幾句＋預計幾時讀完本書 */}
             <div
               style={{
-                marginTop: 16, padding: '12px 14px', textAlign: 'left',
+                marginTop: 14, padding: '12px 14px', textAlign: 'left',
                 background: isEink ? '#fff' : '#f8fafc',
                 border: isEink ? '1.5px solid #000' : '1px solid #e2e8f0',
                 borderRadius: isEink ? 0 : 12,

@@ -10,6 +10,7 @@
 import { upload } from '@vercel/blob/client'
 import { BookData, BookCompletion, completionStorage, fontStorage, historyStorage, ReadingHistory, reviewStorage, bookReadingStorage, columnReadStorage } from './storage'
 import { gamifyStorage } from './gamify'
+import { spiritWorldStorage, SpiritWorldState } from './spiritWorld'
 import { getAllBooksFromIDB, saveBookToIDB, deleteBookFromIDB } from './bookDB'
 import { REVIEW_BOOK_ID } from './reviewBook'
 
@@ -43,6 +44,7 @@ interface Manifest {
   gamify?: { xp: number; kills: Record<string, number>; todayKills?: { date: string; count: number } } | null
   columnRead?: string[]
   completions?: BookCompletion[]
+  spiritWorld?: SpiritWorldState
 }
 
 // ── 小工具 ──
@@ -291,6 +293,9 @@ async function mergeRemote(remote: Manifest): Promise<boolean> {
   if (Array.isArray(remote.completions)) {
     if (completionStorage.merge(remote.completions)) changed = true
   }
+  if (remote.spiritWorld) {
+    if (spiritWorldStorage.merge(remote.spiritWorld)) changed = true
+  }
   if (remote.readingHistory) {
     const h = historyStorage.getHistory(); let d = false
     for (const [date, n] of Object.entries(remote.readingHistory)) if ((h[date] ?? 0) < n) { h[date] = n; d = true }
@@ -374,6 +379,7 @@ async function push(id: string, baseRev: number, repair = false): Promise<'ok' |
     gamify: gamifyStorage.get(),
     columnRead: columnReadStorage.getAll(),
     completions: completionStorage.getAll(),
+    spiritWorld: spiritWorldStorage.get(),
   }
   const str = JSON.stringify(manifest)
   const fp = fastHash(str) + '_' + str.length
