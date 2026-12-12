@@ -1,9 +1,9 @@
 // 【Spirit World 精神書房 & 藏書印章 & 打怪掉寶】
 // 把閱讀賺返嚟嘅 XP / 擊殺轉化為「靈氣」，用於解鎖個人書房擺設與稀有藏書印章；
-// 打贏怪物時仲會觸發不可預測嘅掉寶（稀有印章 / 靈感回響 / 靈氣寶箱）。
+// 打贏怪物時仲會觸發不可預測嘅掉寶（稀有印章 / 靈氣寶箱）。
 
 import { gamifyStorage } from './gamify'
-import { reviewStorage, completionStorage } from './storage'
+import { completionStorage } from './storage'
 
 const STORAGE_KEY = 'msw-spirit-world'
 
@@ -66,7 +66,6 @@ const DEFAULT_STATE: SpiritWorldState = {
 export interface MonsterLootResult {
   auraGained: number
   droppedSeal?: SealDef
-  echoQuote?: { text: string; source: string }
   bonusChest?: number
 }
 
@@ -169,7 +168,7 @@ export const spiritWorldStorage = {
     spiritWorldStorage.save(st)
   },
 
-  // 🎁 打贏怪物掉寶：固定送靈氣 + 機率掉落未解鎖藏書印章 / 靈感回響（從自己筆記抽金句）/ 靈氣寶箱
+  // 🎁 打贏怪物掉寶：固定送靈氣 + 機率掉落未解鎖藏書印章 / 靈氣寶箱（重温筆記改由達標彈窗固定顯示）
   rollMonsterLoot(monsterId: string): MonsterLootResult {
     const baseByMonster: Record<string, number> = { slime: 8, goblin: 14, dragon: 22, demon: 35 }
     const baseAura = baseByMonster[monsterId] ?? 12
@@ -185,20 +184,6 @@ export const spiritWorldStorage = {
       st.unlockedSeals.push(dropped.id)
       spiritWorldStorage.save(st)
       return { auraGained: baseAura, droppedSeal: dropped }
-    }
-
-    // 否則：若有筆記，65% 抽出「靈感回響」；其餘掉落「靈氣寶箱」
-    const notes = reviewStorage.getAll()
-    if (notes.length > 0 && roll < 0.82) {
-      const picked = notes[Math.floor(Math.random() * notes.length)]
-      spiritWorldStorage.save(st)
-      return {
-        auraGained: baseAura,
-        echoQuote: {
-          text: picked.text.length > 90 ? picked.text.slice(0, 90) + '…' : picked.text,
-          source: picked.source || '我的筆記',
-        },
-      }
     }
 
     // 額外靈氣寶箱

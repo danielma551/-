@@ -14,7 +14,7 @@
 import ReadSeal from './ReadSeal'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Home, BookOpen, Target, CheckCircle, Check, Search, X, CloudRain, List, Music, VolumeX, Volume2, Network, SkipBack, SkipForward } from 'lucide-react'
-import { fontStorage, shortcutsStorage, displayStorage, historyStorage, completionStorage, speedStorage, reviewStorage, bookReadingStorage, dailyGoalStorage, KeyboardShortcuts, DEFAULT_SHORTCUTS, DisplaySettings, DEFAULT_DISPLAY_SETTINGS, BookData, ChapterMark } from '../utils/storage'
+import { fontStorage, shortcutsStorage, displayStorage, historyStorage, completionStorage, speedStorage, reviewStorage, bookReadingStorage, dailyGoalStorage, KeyboardShortcuts, DEFAULT_SHORTCUTS, DisplaySettings, DEFAULT_DISPLAY_SETTINGS, BookData, ChapterMark, ReviewNote } from '../utils/storage'
 import { updateBookProgressInIDB, getAllBooksFromIDB, saveBookToIDB } from '../utils/bookDB'
 import { proofreadLines } from '../utils/proofread'
 import { listTracks, getTrackObjectURL } from '../utils/musicDB'
@@ -98,12 +98,30 @@ const PAPER_GRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="h
 
 const SHOW_QUEST_BAR = true as boolean   // 第二條（打怪征途）進度條：用戶要求加返
 
+// 達標後抽一條筆記重温（優先本輪未温／標記再重温 → 今日未温 → 全部筆記，唔主動改動 review-cycle-start）
+function pickGoalReviewNote(excludeId?: string): { note: ReviewNote | null; total: number } {
+  const valid = reviewStorage.getAll().filter(n => n.text.trim().length > 0)
+  if (valid.length === 0) return { note: null, total: 0 }
+  const notToday = valid.filter(n => !isReviewedToday(n))
+  const cs = reviewStorage.getCycleStart()
+  const unseen = notToday.filter(n => reviewStorage.unseenInCycle(n, cs))
+  const basePool = unseen.length > 0 ? unseen : notToday.length > 0 ? notToday : valid
+  const filtered = excludeId ? basePool.filter(n => n.id !== excludeId) : basePool
+  const pool = filtered.length > 0 ? filtered : (excludeId ? valid.filter(n => n.id !== excludeId) : basePool)
+  const finalPool = pool.length > 0 ? pool : valid
+  return { note: finalPool[Math.floor(Math.random() * finalPool.length)], total: valid.length }
+}
+
 export default function Reader({ sentences, bookTitle, bookId, initialIndex, readingGoal, chapters, progressOffset = 0, recordCompletion = true, onReset, onArticleFinished, onOpenBook, dedaoColumn = false }: ReaderProps) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
   const [startIndex, setStartIndex] = useState(initialIndex)
   const [goalCompleted, setGoalCompleted] = useState(false)
-  // 遊戲化勝利資訊：只在非墨水屏模式設定（墨水屏保持原有完成畫面）
+  // 遊戲化勝利資訊
   const [victory, setVictory] = useState<{ emoji: string; name: string; xp: number; earnedXP: number; multiplier: number; streak: number; todayKills: number; totalXP: number; loot?: MonsterLootResult } | null>(null)
+  // 📝 達標後彈出重温嘅筆記
+  const [goalReviewNote, setGoalReviewNote] = useState<ReviewNote | null>(null)
+  const [goalReviewStatus, setGoalReviewStatus] = useState<'idle' | 'known' | 'again'>('idle')
+  const [hasMultipleNotes, setHasMultipleNotes] = useState(false)
   // 💎 幸運加成：隨機觸發，顯示炫目卡片
   const [luckyReward, setLuckyReward] = useState<{ xp: number; emoji: string; label: string; color: string; shadow: string } | null>(null)
   const [luckyFading, setLuckyFading] = useState(false)
@@ -291,6 +309,8 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
     setStartIndex(initialIndex)
     setGoalCompleted(false)
     setVictory(null)
+    setGoalReviewNote(null)
+    setGoalReviewStatus('idle')
     passedCheckpoints.current = new Set()   // 重置檢查點旗仔
   }, [initialIndex])
 
@@ -490,8 +510,19 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
         const earnedXP = Math.round(baseXP * multiplier)
         gamifyStorage.addXP(earnedXP)
         gamifyStorage.recordKill(monster.id)
-        // 🎁 戰利品掉落（靈氣 + 稀有藏書印章 / 靈感回響 / 靈氣寶箱）
+        // 🎁 戰利品掉落（靈氣 + 稀有藏書印章 / 靈氣寶箱）
         const loot = spiritWorldStorage.rollMonsterLoot(monster.id)
+        // 📝 每次達標抽一條筆記重温（「每日温習」本身已經係重温筆記，故跳過）
+        if (bookId !== REVIEW_BOOK_ID) {
+          const picked = pickGoalReviewNote()
+          setGoalReviewNote(picked.note)
+          setGoalReviewStatus('idle')
+          setHasMultipleNotes(picked.total > 1)
+        } else {
+          setGoalReviewNote(null)
+          setGoalReviewStatus('idle')
+          setHasMultipleNotes(false)
+        }
         // 每日挑戰：更新「擊殺怪獸」進度
         const updatedCh = updateDailyChallenge('kill_monsters', 1)
         setDailyChallenge({ ...updatedCh })
@@ -507,7 +538,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
         if (!einkMode) fireConfetti(120)
       }
     }
-  }, [currentIndex, startIndex, readingGoal, goalCompleted, onReset, einkMode])
+  }, [currentIndex, startIndex, readingGoal, goalCompleted, onReset, einkMode, bookId])
 
   // 讀到最後一句：觸發完成畫面；只有真正書本先寫入「完書誌」（文章／專欄／RSS／每日温習／外刊唔記）
   useEffect(() => {
@@ -1988,7 +2019,29 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
     setStartIndex(currentIndex)
     setGoalCompleted(false)
     setVictory(null)
+    setGoalReviewNote(null)
+    setGoalReviewStatus('idle')
     passedCheckpoints.current = new Set()
+  }
+  const drawGoalReviewNote = (excludeId?: string) => {
+    const picked = pickGoalReviewNote(excludeId)
+    setGoalReviewNote(picked.note)
+    setGoalReviewStatus('idle')
+    setHasMultipleNotes(picked.total > 1)
+  }
+  const handleGoalReviewKnown = () => {
+    if (!goalReviewNote) return
+    markReviewKnown(goalReviewNote.id)
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('msw-local-change'))
+    setGoalReviewStatus('known')
+  }
+  const handleGoalReviewAgain = () => {
+    if (!goalReviewNote) return
+    reviewStorage.markAgainLater(goalReviewNote.id)
+    reviewStorage.sessionMarkKnown(goalReviewNote.id)
+    setReviewTick(t => t + 1)
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('msw-local-change'))
+    setGoalReviewStatus('again')
   }
 
   // ── ④ 合併單條：一條 bar 顯示成個循環（普通 + 墨水屏共用數值） ──
@@ -3877,11 +3930,11 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
           style={{ background: 'rgba(17,24,39,0.55)' }}
         >
           <div
-            className="w-full max-w-sm text-center"
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto text-center"
             style={isEink ? {
-              background: '#fff', border: '2px solid #000', padding: '32px 24px',
+              background: '#fff', border: '2px solid #000', padding: '24px 20px',
             } : {
-              background: '#fff', borderRadius: 16, padding: '36px 28px',
+              background: '#fff', borderRadius: 16, padding: '28px 24px',
               boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
               animation: 'gamify-victory-pop 400ms var(--ease-out) both',
             }}
@@ -3958,7 +4011,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
               </>
             )}
 
-            {/* 🎁 戰利品掉落（不可預測小驚喜：稀有印章 / 靈感回響 / 靈氣寶箱） */}
+            {/* 🎁 戰利品掉落（稀有印章 / 靈氣寶箱） */}
             {victory.loot && (
               <div
                 style={{
@@ -3993,21 +4046,121 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
                     </span>
                   </div>
                 )}
-                {victory.loot.echoQuote && (
-                  <div className="mt-2">
-                    <p style={{ fontSize: 11, color: isEink ? '#333' : '#8A7355', margin: 0 }}>
-                      ✨ 靈感回響 · {victory.loot.echoQuote.source}
-                    </p>
-                    <p style={{ fontSize: 12, color: isEink ? '#000' : '#3A342B', margin: '3px 0 0', lineHeight: 1.55 }}>
-                      「{victory.loot.echoQuote.text}」
-                    </p>
-                  </div>
-                )}
                 {victory.loot.bonusChest && (
                   <p style={{ fontSize: 12, color: isEink ? '#000' : '#7C4A15', margin: '5px 0 0' }}>
                     ✨ 發現隱藏靈氣寶箱，額外獲得 <strong>+{victory.loot.bonusChest} 靈氣</strong>！
                   </p>
                 )}
+              </div>
+            )}
+
+            {/* 📝 達標重温筆記：每次完成閱讀目標彈出一條，直接標記温習或再重温 */}
+            {goalReviewNote && (
+              <div
+                style={{
+                  marginTop: 14, padding: '12px 14px', textAlign: 'left',
+                  background: isEink ? '#fff' : '#FAF8F4',
+                  border: isEink ? '1.5px solid #000' : '1px solid #E5DFD3',
+                  borderRadius: isEink ? 0 : 12,
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span style={{ fontSize: 12, fontWeight: 700, color: isEink ? '#000' : '#0f766e' }}>
+                    📝 重温筆記
+                  </span>
+                  {hasMultipleNotes && goalReviewStatus === 'idle' && (
+                    <button
+                      onClick={() => drawGoalReviewNote(goalReviewNote.id)}
+                      style={isEink ? {
+                        fontSize: 11, fontWeight: 700, color: '#000',
+                        border: '1px solid #000', background: '#fff', padding: '1px 7px',
+                      } : {
+                        fontSize: 11, fontWeight: 600, color: '#6b6257',
+                        background: 'transparent', border: 'none', padding: '2px 4px', cursor: 'pointer',
+                      }}
+                    >
+                      ↺ 換一條
+                    </button>
+                  )}
+                </div>
+                <p
+                  className="truncate"
+                  style={{ fontSize: 11, color: isEink ? '#333' : '#8A7F72', margin: '3px 0 0' }}
+                >
+                  {goalReviewNote.source || '我的筆記'}
+                  {goalReviewNote.createdAt ? ` · ${new Date(goalReviewNote.createdAt).toLocaleDateString('en-CA')}` : ''}
+                </p>
+                <div
+                  className="mt-2 max-h-40 overflow-y-auto"
+                  style={{
+                    fontFamily: textFontFamily,
+                    fontSize: isEink ? 14 : 14.5,
+                    lineHeight: 1.75,
+                    color: isEink ? '#000' : '#2C261F',
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-word',
+                  }}
+                >
+                  {goalReviewNote.text}
+                </div>
+                {goalReviewNote.meta && (
+                  <p style={{ fontSize: 11, color: isEink ? '#333' : '#8A7F72', margin: '6px 0 0', whiteSpace: 'pre-wrap' }}>
+                    {goalReviewNote.meta}
+                  </p>
+                )}
+                <div className="mt-3 flex items-center gap-2 flex-wrap">
+                  {goalReviewStatus === 'idle' ? (
+                    <>
+                      <button
+                        onClick={handleGoalReviewKnown}
+                        style={isEink ? {
+                          padding: '5px 12px', fontSize: 12, fontWeight: 700,
+                          background: '#000', color: '#fff', border: '1.5px solid #000',
+                        } : {
+                          padding: '5px 13px', fontSize: 12, fontWeight: 600,
+                          background: '#0f766e', color: '#fff', border: 'none',
+                          borderRadius: 999, cursor: 'pointer',
+                        }}
+                      >
+                        ✓ 温習咗
+                      </button>
+                      <button
+                        onClick={handleGoalReviewAgain}
+                        title="今日計進度，但呢張卡下次抽卡會再出現"
+                        style={isEink ? {
+                          padding: '5px 12px', fontSize: 12, fontWeight: 700,
+                          background: '#fff', color: '#000', border: '1.5px solid #000',
+                        } : {
+                          padding: '5px 13px', fontSize: 12, fontWeight: 600,
+                          background: '#fff', color: '#4A4238', border: '1px solid #D8D0C3',
+                          borderRadius: 999, cursor: 'pointer',
+                        }}
+                      >
+                        ↻ 再重温
+                      </button>
+                    </>
+                  ) : (
+                    <div className="w-full flex items-center justify-between gap-2">
+                      <span style={{ fontSize: 12, fontWeight: 600, color: isEink ? '#000' : '#0f766e' }}>
+                        {goalReviewStatus === 'known' ? '✓ 已標記温習咗' : '↻ 已記低，下次再重温'}
+                      </span>
+                      {hasMultipleNotes && (
+                        <button
+                          onClick={() => drawGoalReviewNote(goalReviewNote.id)}
+                          style={isEink ? {
+                            fontSize: 11, fontWeight: 700, color: '#000',
+                            border: '1px solid #000', background: '#fff', padding: '2px 8px',
+                          } : {
+                            fontSize: 12, fontWeight: 600, color: '#0f766e',
+                            background: 'transparent', border: 'none', padding: 0, cursor: 'pointer',
+                          }}
+                        >
+                          再抽一條 →
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
