@@ -1190,15 +1190,104 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
   const [aiDef, setAiDef] = useState<{ status: 'idle' | 'loading' | 'ok' | 'error'; text?: string }>({ status: 'idle' })
   // 👥 人物關係（DeepSeek + 人物關係圖快取）
   const [charRel, setCharRel] = useState<{ status: 'idle' | 'loading' | 'ok' | 'error'; text?: string }>({ status: 'idle' })
+  // 🖼️ 選字參考圖片（Wikipedia / Wikimedia Commons，自動隨查詞彈出）
+  type RefImageItem = { thumbUrl: string; fullUrl: string; title: string; source: 'zh-wiki' | 'en-wiki' | 'commons'; pageUrl: string }
+  const [dictImages, setDictImages] = useState<{
+    status: 'idle' | 'loading' | 'ok' | 'empty'
+    title?: string
+    extract?: string | null
+    pageUrl?: string | null
+    images: RefImageItem[]
+  }>({ status: 'idle', images: [] })
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null)
+  const dictImgAbortRef = useRef<AbortController | null>(null)
+  const lastSelQueryRef = useRef<{ word: string; at: number }>({ word: '', at: 0 })
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const longPressFired = useRef(false)        // 長按已觸發：抑制隨後嘅 click 翻頁
   const longPressStart = useRef<{ x: number; y: number; t: number; moved: boolean } | null>(null)
   const dictOpenedAt = useRef(0)              // 開啟時間：吸收 touchend 後嘅合成 click
 
-  // 清理計時器（unmount 時）
+  const fetchDictImages = async (word: string) => {
+    if (dictImgAbortRef.current) dictImgAbortRef.current.abort()
+    const ctrl = new AbortController()
+    dictImgAbortRef.current = ctrl
+    setLightboxIdx(null)
+    setDictImages({ status: 'loading', images: [] })
+    try {
+      const res = await fetch(`/api/images?q=${encodeURIComponent(word)}`, { signal: ctrl.signal })
+      if (!res.ok) {
+        setDictImages({ status: 'empty', images: [] })
+        return
+      }
+      const data = await res.json()
+      if (ctrl.signal.aborted) return
+      const list: RefImageItem[] = Array.isArray(data.images) && data.images.length > 0
+        ? data.images
+        : data.imageUrl
+          ? [{
+              thumbUrl: data.imageUrl,
+              fullUrl: data.imageUrl,
+              title: data.title || word,
+              source: data.lang === 'en' ? 'en-wiki' : 'zh-wiki',
+              pageUrl: data.pageUrl || `https://${data.lang || 'zh'}.wikipedia.org/wiki/${encodeURIComponent(data.title || word)}`,
+            }]
+          : []
+      setDictImages({
+        status: list.length > 0 ? 'ok' : 'empty',
+        title: data.title || word,
+        extract: data.extract ?? null,
+        pageUrl: data.pageUrl ?? null,
+        images: list,
+      })
+    } catch {
+      if (!ctrl.signal.aborted) setDictImages({ status: 'empty', images: [] })
+    }
+  }
+
+  const closeEinkDict = () => {
+    if (dictImgAbortRef.current) {
+      dictImgAbortRef.current.abort()
+      dictImgAbortRef.current = null
+    }
+    setLightboxIdx(null)
+    setEinkDict(null)
+  }
+
+  // 清理計時器與進行中圖片請求（unmount 時）
   useEffect(() => () => {
     if (longPressTimer.current) clearTimeout(longPressTimer.current)
+    if (dictImgAbortRef.current) dictImgAbortRef.current.abort()
   }, [])
+
+  // 查詞彈窗 / 圖片燈箱開啟時攔截 Esc 及左右鍵，避免誤翻底層書頁
+  useEffect(() => {
+    if (!einkDict && lightboxIdx === null) return
+    const onKey = (e: KeyboardEvent) => {
+      if (lightboxIdx !== null) {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopImmediatePropagation()
+          setLightboxIdx(null)
+        } else if (e.key === 'ArrowRight' && dictImages.images.length > 1) {
+          e.preventDefault()
+          e.stopImmediatePropagation()
+          setLightboxIdx(i => (i === null ? null : (i + 1) % dictImages.images.length))
+        } else if (e.key === 'ArrowLeft' && dictImages.images.length > 1) {
+          e.preventDefault()
+          e.stopImmediatePropagation()
+          setLightboxIdx(i => (i === null ? null : (i - 1 + dictImages.images.length) % dictImages.images.length))
+        }
+        return
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        closeEinkDict()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [einkDict, lightboxIdx, dictImages.images.length])
 
   // 由螢幕座標定位文字節點 + 字符 offset（Safari/Chrome 用 caretRangeFromPoint，Firefox 用 caretPositionFromPoint）
   const charFromPoint = (x: number, y: number): { text: string; offset: number } | null => {
@@ -1277,6 +1366,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
     dictContext.current = pos.text && !pos.text.startsWith('data:') ? pos.text : ''
     dictOriginalWord.current = cands[0]
     setEinkDict({ word: cands[0], status: 'loading' })
+    fetchDictImages(cands[0])
     aiDefine(cands[0])
     if (findCachedCharacter(cands[0]).matched) explainCharacter(cands[0])
     else setCharRel({ status: 'idle' })
@@ -1302,20 +1392,26 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
     if (isEink) return   // 墨水屏用長按，不用 selection
     const sel = window.getSelection()
     const text = sel?.toString().trim() ?? ''
-    // 中文超過 8 字通常是意外選中；英文（詞／詞組）放寬到 30 字元
+    // 中文超過 12 字通常是意外選中；英文（詞／詞組）放寬到 35 字元
     const isEnglishSel = /^[A-Za-z][A-Za-z'’\- ]*$/.test(text)
-    if (!text || text.length > (isEnglishSel ? 30 : 8)) return
+    if (!text || text.length > (isEnglishSel ? 35 : 12)) return
+    // 避免手機 touchend + 合成 mouseup 連續觸發兩次同一查詢
+    const now = Date.now()
+    if (lastSelQueryRef.current.word === text && now - lastSelQueryRef.current.at < 350) return
+    lastSelQueryRef.current = { word: text, at: now }
     // 外刊：若選中的字有預生成的詞解，向外延伸一張解釋卡（不開字典彈窗）
     if (bookId === EXTERNAL_BOOK_ID) {
       const note = lookupGlossary(text)
       if (note) { setGlossaryCard({ word: text.trim(), note }); return }
     }
-    dictOpenedAt.current = Date.now()
+    dictOpenedAt.current = now
     const cur = sentences[currentIndex]
     dictContext.current = cur && !cur.startsWith('data:') ? cur : ''
     dictOriginalWord.current = text
     setEinkDict({ word: text, status: 'loading' })
-    // 自動先跑 AI 釋義（有 key 才跑），AI 結果會置頂顯示
+    // 同步自動抓參考圖片（Wikipedia / Wikimedia Commons）
+    fetchDictImages(text)
+    // 自動先跑 AI 釋義（有 key 才跑）
     aiDefine(text)
     // 若關係圖快取認得呢個名 → 自動顯示人物關係；否則留一個按鈕俾用戶手動查
     if (findCachedCharacter(text).matched) explainCharacter(text)
@@ -3644,7 +3740,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
                     key={(displaySettings.animationStyle ?? 'rise') === 'rise' ? animKey : undefined}
                     className={sentenceInClass(false) || undefined}
                     onMouseUp={selectionDictLookup}
-                    onTouchEnd={selectionDictLookup}
+                    onTouchEnd={() => setTimeout(selectionDictLookup, 40)}
                     style={{
                     '--sentence-anim-speed': `${animSpeedMs}ms`,
                     fontSize: `${displaySettings.fontSize}px`,
@@ -3800,7 +3896,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
                     className={`leading-relaxed text-center${sentenceInClass(isEink) ? ' ' + sentenceInClass(isEink) : ''}`}
                     {...einkPressHandlers}
                     onMouseUp={!isEink ? selectionDictLookup : undefined}
-                    onTouchEnd={!isEink ? selectionDictLookup : undefined}
+                    onTouchEnd={!isEink ? () => setTimeout(selectionDictLookup, 40) : undefined}
                     style={{
                       '--sentence-anim-speed': `${speedMs}ms`,
                       fontFamily: textFontFamily,
@@ -4523,7 +4619,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
           onClick={() => {
             // 吸收 touchend 後嘅合成 click，避免彈窗一開即關
             if (Date.now() - dictOpenedAt.current < 600) return
-            setEinkDict(null)
+            closeEinkDict()
           }}
         >
           <div
@@ -4533,36 +4629,190 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
               border: '2px solid #000',
               borderBottom: 'none',
               padding: '20px 20px 32px',
-              maxHeight: '65vh',
+              maxHeight: '76vh',
               overflowY: 'auto',
             } : {
               background: '#fff',
-              borderRadius: '16px 16px 0 0',
-              padding: '20px 20px 32px',
-              maxHeight: '65vh',
+              borderRadius: '18px 18px 0 0',
+              padding: '20px 20px max(28px, env(safe-area-inset-bottom))',
+              maxHeight: '76vh',
               overflowY: 'auto',
-              boxShadow: '0 -4px 24px rgba(0,0,0,0.15)',
+              boxShadow: '0 -8px 32px rgba(0,0,0,0.16)',
               animation: 'sheet-up 300ms cubic-bezier(0.23,1,0.32,1) both',
             }}
             onClick={e => e.stopPropagation()}
           >
             {/* 標題列 */}
             <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 min-w-0">
                 <span
                   className="flex items-center justify-center rounded-full text-white text-sm font-bold"
                   style={{ width: 28, height: 28, background: isEink ? '#000' : '#1a3a2a', flexShrink: 0 }}
                 >詞</span>
-                <span style={{ fontSize: 20, fontWeight: 700, color: isEink ? '#000' : '#1a3a2a' }}>{dictOriginalWord.current || einkDict.word}</span>
+                <span className="truncate" style={{ fontSize: 20, fontWeight: 700, color: isEink ? '#000' : '#1a3a2a' }}>{dictOriginalWord.current || einkDict.word}</span>
               </div>
               <button
-                onClick={() => setEinkDict(null)}
+                onClick={closeEinkDict}
                 style={isEink ? {
-                  border: '1.5px solid #000', borderRadius: 4, padding: '4px 12px', fontSize: 13, fontWeight: 700, background: '#fff',
+                  border: '1.5px solid #000', borderRadius: 4, padding: '4px 12px', fontSize: 13, fontWeight: 700, background: '#fff', flexShrink: 0,
                 } : {
-                  border: 'none', background: '#f3f4f6', borderRadius: 8, padding: '4px 12px', fontSize: 13, cursor: 'pointer',
+                  border: 'none', background: '#f3f4f6', borderRadius: 8, padding: '4px 12px', fontSize: 13, cursor: 'pointer', flexShrink: 0,
                 }}
               >關閉</button>
+            </div>
+
+            {/* ── 🖼️ 參考圖片（Wikipedia / Wikimedia Commons，自動載入，點擊可放大）── */}
+            <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: isEink ? '1.5px dashed #000' : '1px solid #eee' }}>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <p style={{ fontSize: 12, fontWeight: 700, color: isEink ? '#000' : '#92400E', margin: 0 }}>
+                  🖼️ 參考圖片
+                </p>
+                <a
+                  href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(dictOriginalWord.current || einkDict.word)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: isEink ? '#000' : '#6b7280',
+                    textDecoration: isEink ? 'underline' : 'none',
+                  }}
+                >
+                  Google 搜圖 ↗
+                </a>
+              </div>
+
+              {dictImages.status === 'loading' && (
+                isEink ? (
+                  <p style={{ fontSize: 13, color: '#333', margin: 0 }}>搜尋圖片中⋯</p>
+                ) : (
+                  <div className="flex gap-2.5 overflow-hidden">
+                    <div className="h-28 w-40 rounded-xl bg-stone-100 animate-pulse shrink-0" />
+                    <div className="h-28 w-40 rounded-xl bg-stone-100 animate-pulse shrink-0" />
+                  </div>
+                )
+              )}
+
+              {dictImages.status === 'ok' && dictImages.images.length === 1 && (() => {
+                const img = dictImages.images[0]
+                return (
+                  <div className="flex gap-3 items-start">
+                    <button
+                      type="button"
+                      onClick={() => setLightboxIdx(0)}
+                      className="shrink-0 p-0 border-0 bg-transparent overflow-hidden"
+                      style={{
+                        borderRadius: isEink ? 0 : 12,
+                        border: isEink ? '1.5px solid #000' : '1px solid #e7e2d8',
+                        cursor: 'zoom-in',
+                      }}
+                      title="點擊放大查看"
+                    >
+                      <img
+                        src={img.thumbUrl}
+                        alt={img.title}
+                        referrerPolicy="no-referrer"
+                        className={`block w-36 h-28 sm:w-44 sm:h-32 object-cover ${isEink ? 'grayscale contrast-125' : ''}`}
+                        onError={() => setDictImages(prev => ({ ...prev, images: [], status: 'empty' }))}
+                      />
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      {dictImages.extract && (
+                        <p style={{ fontSize: 12.5, lineHeight: 1.65, color: isEink ? '#000' : '#4b5563', margin: 0 }} className="line-clamp-4">
+                          {dictImages.extract}
+                        </p>
+                      )}
+                      {dictImages.pageUrl && (
+                        <a
+                          href={dictImages.pageUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ display: 'inline-block', marginTop: 6, fontSize: 11, color: isEink ? '#000' : '#0f766e', textDecoration: isEink ? 'underline' : 'none', fontWeight: 600 }}
+                        >
+                          Wikipedia 詞條 ↗
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )
+              })()}
+
+              {dictImages.status === 'ok' && dictImages.images.length > 1 && (
+                <>
+                  <div className="flex gap-2.5 overflow-x-auto pb-1 snap-x">
+                    {dictImages.images.map((img, idx) => (
+                      <button
+                        key={img.thumbUrl}
+                        type="button"
+                        onClick={() => setLightboxIdx(idx)}
+                        className="shrink-0 snap-start p-0 overflow-hidden bg-stone-100"
+                        style={{
+                          borderRadius: isEink ? 0 : 12,
+                          border: isEink ? '1.5px solid #000' : '1px solid #e7e2d8',
+                          cursor: 'zoom-in',
+                        }}
+                        title={`${img.title}（點擊放大）`}
+                      >
+                        <img
+                          src={img.thumbUrl}
+                          alt={img.title}
+                          referrerPolicy="no-referrer"
+                          className={`block h-32 sm:h-36 w-auto min-w-[136px] max-w-[230px] object-cover ${isEink ? 'grayscale contrast-125' : ''}`}
+                          onError={() => {
+                            setDictImages(prev => {
+                              const next = prev.images.filter(x => x.thumbUrl !== img.thumbUrl)
+                              return { ...prev, images: next, status: next.length > 0 ? 'ok' : 'empty' }
+                            })
+                          }}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  {dictImages.extract && (
+                    <p style={{ fontSize: 12, lineHeight: 1.6, color: isEink ? '#000' : '#6b7280', margin: '8px 0 0' }} className="line-clamp-2">
+                      {dictImages.extract}
+                      {dictImages.pageUrl && (
+                        <>
+                          {' '}
+                          <a
+                            href={dictImages.pageUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: isEink ? '#000' : '#0f766e', fontWeight: 600, textDecoration: isEink ? 'underline' : 'none' }}
+                          >
+                            Wikipedia ↗
+                          </a>
+                        </>
+                      )}
+                    </p>
+                  )}
+                </>
+              )}
+
+              {dictImages.status === 'empty' && (
+                dictImages.extract ? (
+                  <p style={{ fontSize: 12, lineHeight: 1.6, color: isEink ? '#000' : '#6b7280', margin: 0 }} className="line-clamp-2">
+                    {dictImages.extract}
+                    {dictImages.pageUrl && (
+                      <>
+                        {' '}
+                        <a
+                          href={dictImages.pageUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: isEink ? '#000' : '#0f766e', fontWeight: 600, textDecoration: isEink ? 'underline' : 'none' }}
+                        >
+                          Wikipedia ↗
+                        </a>
+                      </>
+                    )}
+                  </p>
+                ) : (
+                  <p style={{ fontSize: 12, color: isEink ? '#333' : '#9ca3af', margin: 0 }}>
+                    暫未搵到百科圖片，可點右上角直接去 Google 搜圖。
+                  </p>
+                )
+              )}
             </div>
 
             {/* ── 👥 人物關係（DeepSeek + 關係圖快取，認得人物時自動顯示）── */}
@@ -4672,8 +4922,106 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
         />
       )}
 
-      {/* 選字圖片彈窗 */}
-      <ImagePopup />
+      {/* 圖片點擊放大燈箱 */}
+      {lightboxIdx !== null && dictImages.images[lightboxIdx] && (() => {
+        const active = dictImages.images[lightboxIdx]
+        const total = dictImages.images.length
+        return (
+          <div
+            className="fixed inset-0 z-[80] flex flex-col items-center justify-center p-4"
+            style={isEink ? {
+              background: '#fff',
+            } : {
+              background: 'rgba(15, 14, 12, 0.86)',
+              backdropFilter: 'blur(4px)',
+              WebkitBackdropFilter: 'blur(4px)',
+              animation: 'overlay-fade 180ms ease both',
+            }}
+            onClick={() => setLightboxIdx(null)}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxIdx(null)}
+              aria-label="關閉預覽"
+              className="fixed top-4 right-4 flex items-center justify-center"
+              style={isEink ? {
+                width: 38, height: 38, border: '2px solid #000', background: '#fff', color: '#000',
+              } : {
+                width: 38, height: 38, borderRadius: 999, border: 'none',
+                background: 'rgba(255,255,255,0.14)', color: '#fff', cursor: 'pointer',
+              }}
+            >
+              <X size={18} />
+            </button>
+            <div
+              className="relative flex items-center justify-center max-w-full"
+              style={isEink ? undefined : { animation: 'panel-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both' }}
+              onClick={e => e.stopPropagation()}
+            >
+              {total > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setLightboxIdx((lightboxIdx - 1 + total) % total)}
+                  aria-label="上一張"
+                  className="mr-2 sm:mr-4 flex items-center justify-center shrink-0"
+                  style={isEink ? {
+                    width: 36, height: 36, border: '2px solid #000', background: '#fff', color: '#000',
+                  } : {
+                    width: 38, height: 38, borderRadius: 999, border: 'none',
+                    background: 'rgba(255,255,255,0.16)', color: '#fff', cursor: 'pointer',
+                  }}
+                >
+                  <ChevronLeft size={20} />
+                </button>
+              )}
+              <img
+                src={active.fullUrl}
+                alt={active.title}
+                referrerPolicy="no-referrer"
+                className={`max-w-[78vw] sm:max-w-[82vw] max-h-[74vh] object-contain ${isEink ? 'grayscale contrast-125 border-2 border-black' : 'rounded-xl shadow-2xl'}`}
+                onError={e => {
+                  const el = e.currentTarget
+                  if (el.src !== active.thumbUrl) el.src = active.thumbUrl
+                }}
+              />
+              {total > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setLightboxIdx((lightboxIdx + 1) % total)}
+                  aria-label="下一張"
+                  className="ml-2 sm:ml-4 flex items-center justify-center shrink-0"
+                  style={isEink ? {
+                    width: 36, height: 36, border: '2px solid #000', background: '#fff', color: '#000',
+                  } : {
+                    width: 38, height: 38, borderRadius: 999, border: 'none',
+                    background: 'rgba(255,255,255,0.16)', color: '#fff', cursor: 'pointer',
+                  }}
+                >
+                  <ChevronRight size={20} />
+                </button>
+              )}
+            </div>
+            <div
+              className="mt-3 flex items-center gap-3 max-w-xl text-center flex-wrap justify-center"
+              style={{ fontSize: 12.5, color: isEink ? '#000' : 'rgba(255,255,255,0.85)' }}
+              onClick={e => e.stopPropagation()}
+            >
+              <span>{active.title}{total > 1 ? ` (${lightboxIdx + 1}/${total})` : ''}</span>
+              <a
+                href={active.pageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: isEink ? '#000' : '#99f6e4', textDecoration: 'underline', fontSize: 12 }}
+              >
+                查看來源 ↗
+              </a>
+            </div>
+          </div>
+        )
+      })()}
+
+      {/* 選字圖片彈窗（查詞底部彈窗開啟時暫時隱藏，避免懸浮掣重疊） */}
+      {!einkDict && !isEink && <ImagePopup />}
 
       {/* 呼吸休息動畫（每看完 4 個循環）*/}
       {showBreathing && !(hasBookAudio && followAudio) && <BreathingOverlay eink={einkMode} onClose={() => setShowBreathing(false)} />}
