@@ -23,7 +23,7 @@ export interface ReviewPage {
 
 // 把筆記內容拆成句子——同平時閱讀一樣嘅斷句規則（epubParser）：
 // 按 。！？；，：（及英文 .!?;,:）斷開，標點保留喺句末
-function splitSentences(text: string): string[] {
+export function splitSentences(text: string): string[] {
   const out: string[] = []
   for (const line of text.split(/\n+/)) {
     const t = line.trim()

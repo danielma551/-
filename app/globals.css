@@ -330,3 +330,135 @@ button:active:not(:disabled) {
 .font-serif-tc {
   font-family: 'Songti TC', 'Noto Serif TC', 'Source Han Serif TC', 'PMingLiU', serif;
 }
+
+/* 📝 達標後「半屏逐句重温筆記」過場動畫（手機/豎屏由底升上、桌面/橫屏由右側滑入） */
+@keyframes victory-recede {
+  from { opacity: 1; transform: scale(1) translateY(0); }
+  to   { opacity: 0; transform: scale(0.94) translateY(-14px); }
+}
+@keyframes victory-backdrop-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+@keyframes note-peek-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.93); }
+  to   { opacity: 1; transform: translateY(10px) scale(0.95); }
+}
+@keyframes review-backdrop-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes review-backdrop-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+@keyframes review-sheet-in-bottom {
+  from { opacity: 0.7; transform: translateY(100%); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes review-sheet-out-bottom {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0.6; transform: translateY(100%); }
+}
+@keyframes review-sheet-in-right {
+  from { opacity: 0.7; transform: translateX(100%); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes review-sheet-out-right {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0.6; transform: translateX(100%); }
+}
+@keyframes review-sent-in-next {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes review-sent-in-prev {
+  from { opacity: 0; transform: translateY(-18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes review-stagger-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.victory-recede       { animation: victory-recede 190ms cubic-bezier(0.4, 0, 1, 1) both; }
+.victory-backdrop-out { animation: victory-backdrop-out 200ms ease-out both; }
+.note-peek-behind     { animation: note-peek-in 380ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both; }
+.review-backdrop-in   { animation: review-backdrop-in 300ms ease-out both; }
+.review-backdrop-out  { animation: review-backdrop-out 240ms ease-in both; }
+
+/* 響應式半屏位置：窄屏（<768px）佔底部約半屏；寬屏（>=768px）佔右側約半屏 */
+.review-drawer-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 55dvh;
+  min-height: 330px;
+  max-height: 78dvh;
+  border-top: 1px solid #E6DFD2;
+  border-top-left-radius: 26px;
+  border-top-right-radius: 26px;
+  box-shadow: 0 -18px 48px rgba(24, 20, 14, 0.16);
+}
+.review-drawer-in  { animation: review-sheet-in-bottom 430ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.review-drawer-out { animation: review-sheet-out-bottom 240ms cubic-bezier(0.4, 0, 1, 1) both; }
+
+@media (min-width: 768px) {
+  .review-drawer-panel {
+    left: auto;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    height: 100dvh;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    width: 48vw;
+    min-width: 400px;
+    max-width: 640px;
+    border-top: none;
+    border-left: 1px solid #E6DFD2;
+    border-top-left-radius: 28px;
+    border-top-right-radius: 0;
+    border-bottom-left-radius: 28px;
+    box-shadow: -18px 0 48px rgba(24, 20, 14, 0.14);
+  }
+  .review-drawer-in  { animation: review-sheet-in-right 430ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .review-drawer-out { animation: review-sheet-out-right 240ms cubic-bezier(0.4, 0, 1, 1) both; }
+}
+
+.review-drawer-eink {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border-top: 2px solid #000 !important;
+  animation: none !important;
+}
+@media (min-width: 768px) {
+  .review-drawer-eink {
+    border-top: none !important;
+    border-left: 2px solid #000 !important;
+  }
+}
+
+.review-sent-in-next { animation: review-sent-in-next 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.review-sent-in-prev { animation: review-sent-in-prev 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.review-stagger-1    { animation: review-stagger-in 260ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both; }
+.review-stagger-2    { animation: review-stagger-in 300ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both; }
+.review-stagger-3    { animation: review-stagger-in 260ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .victory-recede,
+  .victory-backdrop-out,
+  .note-peek-behind,
+  .review-backdrop-in,
+  .review-backdrop-out,
+  .review-drawer-in,
+  .review-drawer-out,
+  .review-sent-in-next,
+  .review-sent-in-prev,
+  .review-stagger-1,
+  .review-stagger-2,
+  .review-stagger-3 {
+    animation: none !important;
+  }
+}

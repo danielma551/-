@@ -40,7 +40,7 @@ import CharacterGraph from './CharacterGraph'
 import BreathingOverlay from './BreathingOverlay'
 import GlossaryCard from './GlossaryCard'
 import { EXTERNAL_BOOK_ID, lookupGlossary, getGlossary } from '../utils/externalReading'
-import { REVIEW_BOOK_ID, REVIEW_NOTE_PREFIX, parseReviewPage, isReviewedToday } from '../utils/reviewBook'
+import { REVIEW_BOOK_ID, REVIEW_NOTE_PREFIX, parseReviewPage, isReviewedToday, splitSentences } from '../utils/reviewBook'
 import { monsterForGoal, xpForGoal, gamifyStorage, fireConfetti, getStreak, levelForXP, getStreakMultiplier, getDailyChallenge, updateDailyChallenge, DailyChallenge } from '../utils/gamify'
 import { spiritWorldStorage, MonsterLootResult } from '../utils/spiritWorld'
 
@@ -118,10 +118,20 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
   const [goalCompleted, setGoalCompleted] = useState(false)
   // 遊戲化勝利資訊
   const [victory, setVictory] = useState<{ emoji: string; name: string; xp: number; earnedXP: number; multiplier: number; streak: number; todayKills: number; totalXP: number; loot?: MonsterLootResult } | null>(null)
-  // 📝 達標後彈出重温嘅筆記
+  // 📝 達標兩階段過場：先顯示精簡勝利卡 → 接著由半屏滑出筆記逐句重温
+  const [goalStage, setGoalStage] = useState<'idle' | 'victory' | 'victory-exit' | 'review' | 'review-exit'>('idle')
+  const goalPendingActionRef = useRef<'rematch' | 'home'>('rematch')
+  const goalStageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const reviewSwipeStartYRef = useRef<number | null>(null)
   const [goalReviewNote, setGoalReviewNote] = useState<ReviewNote | null>(null)
+  const [goalReviewIdx, setGoalReviewIdx] = useState(0)
+  const [goalReviewDir, setGoalReviewDir] = useState<'next' | 'prev'>('next')
   const [goalReviewStatus, setGoalReviewStatus] = useState<'idle' | 'known' | 'again'>('idle')
   const [hasMultipleNotes, setHasMultipleNotes] = useState(false)
+  const goalReviewSentences = useMemo(
+    () => (goalReviewNote ? splitSentences(goalReviewNote.text) : []),
+    [goalReviewNote]
+  )
   // 💎 幸運加成：隨機觸發，顯示炫目卡片
   const [luckyReward, setLuckyReward] = useState<{ xp: number; emoji: string; label: string; color: string; shadow: string } | null>(null)
   const [luckyFading, setLuckyFading] = useState(false)
@@ -305,14 +315,26 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
   }, [])
 
   useEffect(() => {
+    if (goalStageTimerRef.current) {
+      clearTimeout(goalStageTimerRef.current)
+      goalStageTimerRef.current = null
+    }
     setCurrentIndex(initialIndex)
     setStartIndex(initialIndex)
     setGoalCompleted(false)
     setVictory(null)
+    setGoalStage('idle')
     setGoalReviewNote(null)
+    setGoalReviewIdx(0)
     setGoalReviewStatus('idle')
     passedCheckpoints.current = new Set()   // 重置檢查點旗仔
   }, [initialIndex])
+
+  useEffect(() => {
+    return () => {
+      if (goalStageTimerRef.current) clearTimeout(goalStageTimerRef.current)
+    }
+  }, [])
 
   // 安全網：若 currentIndex 落在空白句（PARA_SEP 段落標記或分句殘留的空句）上，自動跳到最近有效句
   useEffect(() => {
@@ -512,14 +534,17 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
         gamifyStorage.recordKill(monster.id)
         // 🎁 戰利品掉落（靈氣 + 稀有藏書印章 / 靈氣寶箱）
         const loot = spiritWorldStorage.rollMonsterLoot(monster.id)
-        // 📝 每次達標抽一條筆記重温（「每日温習」本身已經係重温筆記，故跳過）
+        // 📝 每次達標預先抽好一條筆記，待結算後由半屏抽屜逐句重温（「每日温習」本身已係重温故跳過）
         if (bookId !== REVIEW_BOOK_ID) {
           const picked = pickGoalReviewNote()
           setGoalReviewNote(picked.note)
+          setGoalReviewIdx(0)
+          setGoalReviewDir('next')
           setGoalReviewStatus('idle')
           setHasMultipleNotes(picked.total > 1)
         } else {
           setGoalReviewNote(null)
+          setGoalReviewIdx(0)
           setGoalReviewStatus('idle')
           setHasMultipleNotes(false)
         }
@@ -535,6 +560,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
         const totalXP = gamifyStorage.get().xp
         setDisplayXP(totalXP)
         setVictory({ emoji: monster.emoji, name: monster.name, xp: baseXP, earnedXP, multiplier, streak, todayKills: gamifyStorage.getTodayKills(), totalXP, loot })
+        setGoalStage('victory')
         if (!einkMode) fireConfetti(120)
       }
     }
@@ -959,6 +985,36 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
         return
       }
 
+      // 📝 達標結算 / 半屏重温抽屜開啟時：鎖住底層書頁，改為控制筆記逐句翻閱
+      if (goalStage !== 'idle') {
+        if (goalStage !== 'review') return
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          closeGoalReview()
+          return
+        }
+        if (e.key === ' ') {
+          e.preventDefault()
+          if (goalReviewIdx < goalReviewSentences.length - 1) {
+            goalReviewNext()
+          } else if (goalReviewStatus === 'idle') {
+            handleGoalReviewKnown()
+          }
+          return
+        }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === shortcuts.nextSentence) {
+          e.preventDefault()
+          goalReviewNext()
+          return
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === shortcuts.previousSentence) {
+          e.preventDefault()
+          goalReviewPrev()
+          return
+        }
+        return
+      }
+
       // 📝 每日温習：喺「最後一句頁」按空白鍵 = 温習咗（唔使用滑鼠撳掣）
       if (e.key === ' ' && bookId === REVIEW_BOOK_ID) {
         e.preventDefault()
@@ -1014,7 +1070,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentIndex, sentences, shortcuts, onReset, bookId, audioKeys])
+  }, [currentIndex, sentences, shortcuts, onReset, bookId, audioKeys, goalStage, goalReviewNote, goalReviewIdx, goalReviewSentences.length, goalReviewStatus, einkMode])
 
   // 手機/平板觸摸區點擊：右上 = 上一句、右下 = 下一句，左半 = 上一句
   // 過濾掉點按鈕、輸入框等互動元素的情況，反饋改用振動（無視覺閃光）
@@ -2015,33 +2071,115 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
   // 再戰一場：由當前句開始新一場戰鬥（同一目標、同一隻怪）
   // 書剩低句數唔夠一場先唔顯示「再戰」掣
   const canRematch = readingGoal > 0 && (sentences.length - 1 - currentIndex) >= readingGoal
-  const continueBattle = () => {
+  const scheduleGoalStep = (fn: () => void, ms: number) => {
+    if (goalStageTimerRef.current) clearTimeout(goalStageTimerRef.current)
+    goalStageTimerRef.current = setTimeout(() => {
+      goalStageTimerRef.current = null
+      fn()
+    }, ms)
+  }
+  const finishGoalFlow = (action: 'rematch' | 'home') => {
+    setGoalStage('idle')
+    setGoalReviewNote(null)
+    setGoalReviewIdx(0)
+    setGoalReviewStatus('idle')
+    if (action === 'home') {
+      onReset()
+      return
+    }
     setStartIndex(currentIndex)
     setGoalCompleted(false)
     setVictory(null)
-    setGoalReviewNote(null)
-    setGoalReviewStatus('idle')
     passedCheckpoints.current = new Set()
   }
+  const advanceFromVictory = (action: 'rematch' | 'home') => {
+    if (goalStage !== 'victory') return
+    goalPendingActionRef.current = action
+    if (!goalReviewNote) {
+      finishGoalFlow(action)
+      return
+    }
+    setGoalReviewIdx(0)
+    setGoalReviewDir('next')
+    setGoalReviewStatus('idle')
+    if (isEink) {
+      setGoalStage('review')
+      return
+    }
+    // 勝利卡輕輕後退淡出後，半屏筆記抽屜緊接滑出
+    setGoalStage('victory-exit')
+    scheduleGoalStep(() => setGoalStage('review'), 180)
+  }
+  const closeGoalReview = () => {
+    if (goalStage !== 'review') return
+    const action = goalPendingActionRef.current
+    if (isEink) {
+      finishGoalFlow(action)
+      return
+    }
+    setGoalStage('review-exit')
+    scheduleGoalStep(() => finishGoalFlow(action), 240)
+  }
+  const goalReviewNext = () => {
+    if (goalReviewIdx < goalReviewSentences.length - 1) {
+      setGoalReviewDir('next')
+      setGoalReviewIdx(i => i + 1)
+    }
+  }
+  const goalReviewPrev = () => {
+    if (goalReviewIdx > 0) {
+      setGoalReviewDir('prev')
+      setGoalReviewIdx(i => i - 1)
+    }
+  }
+  const handleGoalReviewStageTap = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement
+    if (target.closest('button, a, [role="button"]')) return
+    const sel = window.getSelection()
+    if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const relX = (e.clientX - rect.left) / rect.width
+    if (relX < 0.35) goalReviewPrev()
+    else goalReviewNext()
+  }
   const drawGoalReviewNote = (excludeId?: string) => {
+    if (goalReviewStatus !== 'idle') return
     const picked = pickGoalReviewNote(excludeId)
     setGoalReviewNote(picked.note)
+    setGoalReviewIdx(0)
+    setGoalReviewDir('next')
     setGoalReviewStatus('idle')
     setHasMultipleNotes(picked.total > 1)
   }
   const handleGoalReviewKnown = () => {
-    if (!goalReviewNote) return
+    if (!goalReviewNote || goalReviewStatus !== 'idle') return
     markReviewKnown(goalReviewNote.id)
     if (typeof window !== 'undefined') window.dispatchEvent(new Event('msw-local-change'))
     setGoalReviewStatus('known')
+    if (isEink) {
+      finishGoalFlow(goalPendingActionRef.current)
+      return
+    }
+    scheduleGoalStep(() => {
+      setGoalStage('review-exit')
+      scheduleGoalStep(() => finishGoalFlow(goalPendingActionRef.current), 240)
+    }, 520)
   }
   const handleGoalReviewAgain = () => {
-    if (!goalReviewNote) return
+    if (!goalReviewNote || goalReviewStatus !== 'idle') return
     reviewStorage.markAgainLater(goalReviewNote.id)
     reviewStorage.sessionMarkKnown(goalReviewNote.id)
     setReviewTick(t => t + 1)
     if (typeof window !== 'undefined') window.dispatchEvent(new Event('msw-local-change'))
     setGoalReviewStatus('again')
+    if (isEink) {
+      finishGoalFlow(goalPendingActionRef.current)
+      return
+    }
+    scheduleGoalStep(() => {
+      setGoalStage('review-exit')
+      scheduleGoalStep(() => finishGoalFlow(goalPendingActionRef.current), 240)
+    }, 420)
   }
 
   // ── ④ 合併單條：一條 bar 顯示成個循環（普通 + 墨水屏共用數值） ──
@@ -3165,7 +3303,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
       {!isEink && reviewDoneFlash > 0 && (
         <div
           key={reviewDoneFlash}
-          className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none"
+          className="fixed inset-0 z-[60] flex items-center justify-center pointer-events-none"
         >
           <div style={{ position: 'relative', width: 96, height: 96, animation: 'review-check-pop 900ms cubic-bezier(0.23,1,0.32,1) both' }}>
             {/* 漣漪 */}
@@ -3924,22 +4062,35 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
 
       {/* 🏆 勝利彈框：擊敗怪物後置中顯示（普通版有動畫 + 彩帶；墨水屏版黑框靜態） */}
       {/* 必須喺框內作出選擇：背景冇 onClick，唔揀唔會關 */}
-      {goalCompleted && victory && (
+      {goalCompleted && victory && (goalStage === 'victory' || goalStage === 'victory-exit') && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(17,24,39,0.55)' }}
+          className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${!isEink && goalStage === 'victory-exit' ? 'victory-backdrop-out' : ''}`}
+          style={{ background: 'rgba(17,24,39,0.5)' }}
         >
-          <div
-            className="w-full max-w-md max-h-[90vh] overflow-y-auto text-center"
-            style={isEink ? {
-              background: '#fff', border: '2px solid #000', padding: '24px 20px',
-            } : {
-              background: '#fff', borderRadius: 16, padding: '28px 24px',
-              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
-              animation: 'gamify-victory-pop 400ms var(--ease-out) both',
-            }}
-            onClick={e => e.stopPropagation()}
-          >
+          <div className={`relative w-full max-w-sm ${!isEink && goalStage === 'victory-exit' ? 'victory-recede' : ''}`}>
+            {/* 預告卡緣：有重温筆記排隊時，輕輕露出一角紙邊喺後面 */}
+            {!isEink && goalReviewNote && (
+              <div
+                aria-hidden="true"
+                className="note-peek-behind absolute inset-x-4 bottom-0 h-10 rounded-b-2xl pointer-events-none"
+                style={{
+                  background: '#FAF7F2',
+                  border: '1px solid #E2D9C8',
+                  boxShadow: '0 10px 24px rgba(24, 20, 14, 0.14)',
+                }}
+              />
+            )}
+            <div
+              className="relative w-full max-h-[88vh] overflow-y-auto text-center"
+              style={isEink ? {
+                background: '#fff', border: '2px solid #000', padding: '30px 24px',
+              } : {
+                background: '#fff', borderRadius: 16, padding: '32px 26px',
+                boxShadow: '0 25px 50px -12px rgba(0,0,0,0.24)',
+                animation: goalStage === 'victory' ? 'gamify-victory-pop 400ms var(--ease-out) both' : undefined,
+              }}
+              onClick={e => e.stopPropagation()}
+            >
             {/* 怪物 emoji + 名稱 */}
             <p style={{ fontSize: isEink ? 40 : 52, lineHeight: 1, margin: 0 }}>{victory.emoji}</p>
             <p style={{ fontSize: isEink ? 20 : 22, fontWeight: 700, color: isEink ? '#000' : '#1f2937', marginTop: 12 }}>
@@ -4054,115 +4205,6 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
               </div>
             )}
 
-            {/* 📝 達標重温筆記：每次完成閱讀目標彈出一條，直接標記温習或再重温 */}
-            {goalReviewNote && (
-              <div
-                style={{
-                  marginTop: 14, padding: '12px 14px', textAlign: 'left',
-                  background: isEink ? '#fff' : '#FAF8F4',
-                  border: isEink ? '1.5px solid #000' : '1px solid #E5DFD3',
-                  borderRadius: isEink ? 0 : 12,
-                }}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span style={{ fontSize: 12, fontWeight: 700, color: isEink ? '#000' : '#0f766e' }}>
-                    📝 重温筆記
-                  </span>
-                  {hasMultipleNotes && goalReviewStatus === 'idle' && (
-                    <button
-                      onClick={() => drawGoalReviewNote(goalReviewNote.id)}
-                      style={isEink ? {
-                        fontSize: 11, fontWeight: 700, color: '#000',
-                        border: '1px solid #000', background: '#fff', padding: '1px 7px',
-                      } : {
-                        fontSize: 11, fontWeight: 600, color: '#6b6257',
-                        background: 'transparent', border: 'none', padding: '2px 4px', cursor: 'pointer',
-                      }}
-                    >
-                      ↺ 換一條
-                    </button>
-                  )}
-                </div>
-                <p
-                  className="truncate"
-                  style={{ fontSize: 11, color: isEink ? '#333' : '#8A7F72', margin: '3px 0 0' }}
-                >
-                  {goalReviewNote.source || '我的筆記'}
-                  {goalReviewNote.createdAt ? ` · ${new Date(goalReviewNote.createdAt).toLocaleDateString('en-CA')}` : ''}
-                </p>
-                <div
-                  className="mt-2 max-h-40 overflow-y-auto"
-                  style={{
-                    fontFamily: textFontFamily,
-                    fontSize: isEink ? 14 : 14.5,
-                    lineHeight: 1.75,
-                    color: isEink ? '#000' : '#2C261F',
-                    whiteSpace: 'pre-wrap',
-                    wordBreak: 'break-word',
-                  }}
-                >
-                  {goalReviewNote.text}
-                </div>
-                {goalReviewNote.meta && (
-                  <p style={{ fontSize: 11, color: isEink ? '#333' : '#8A7F72', margin: '6px 0 0', whiteSpace: 'pre-wrap' }}>
-                    {goalReviewNote.meta}
-                  </p>
-                )}
-                <div className="mt-3 flex items-center gap-2 flex-wrap">
-                  {goalReviewStatus === 'idle' ? (
-                    <>
-                      <button
-                        onClick={handleGoalReviewKnown}
-                        style={isEink ? {
-                          padding: '5px 12px', fontSize: 12, fontWeight: 700,
-                          background: '#000', color: '#fff', border: '1.5px solid #000',
-                        } : {
-                          padding: '5px 13px', fontSize: 12, fontWeight: 600,
-                          background: '#0f766e', color: '#fff', border: 'none',
-                          borderRadius: 999, cursor: 'pointer',
-                        }}
-                      >
-                        ✓ 温習咗
-                      </button>
-                      <button
-                        onClick={handleGoalReviewAgain}
-                        title="今日計進度，但呢張卡下次抽卡會再出現"
-                        style={isEink ? {
-                          padding: '5px 12px', fontSize: 12, fontWeight: 700,
-                          background: '#fff', color: '#000', border: '1.5px solid #000',
-                        } : {
-                          padding: '5px 13px', fontSize: 12, fontWeight: 600,
-                          background: '#fff', color: '#4A4238', border: '1px solid #D8D0C3',
-                          borderRadius: 999, cursor: 'pointer',
-                        }}
-                      >
-                        ↻ 再重温
-                      </button>
-                    </>
-                  ) : (
-                    <div className="w-full flex items-center justify-between gap-2">
-                      <span style={{ fontSize: 12, fontWeight: 600, color: isEink ? '#000' : '#0f766e' }}>
-                        {goalReviewStatus === 'known' ? '✓ 已標記温習咗' : '↻ 已記低，下次再重温'}
-                      </span>
-                      {hasMultipleNotes && (
-                        <button
-                          onClick={() => drawGoalReviewNote(goalReviewNote.id)}
-                          style={isEink ? {
-                            fontSize: 11, fontWeight: 700, color: '#000',
-                            border: '1px solid #000', background: '#fff', padding: '2px 8px',
-                          } : {
-                            fontSize: 12, fontWeight: 600, color: '#0f766e',
-                            background: 'transparent', border: 'none', padding: 0, cursor: 'pointer',
-                          }}
-                        >
-                          再抽一條 →
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
 
             {/* 🎯 達標小結：今日仲差幾句＋預計幾時讀完本書 */}
             <div
@@ -4196,20 +4238,282 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
             <div className="flex items-center justify-center gap-3 flex-wrap" style={{ marginTop: 20 }}>
               {canRematch && (
                 <button
-                  onClick={continueBattle}
+                  onClick={() => advanceFromVictory('rematch')}
                   className={isEink ? undefined : 'px-5 py-2.5 bg-indigo-600 text-white rounded-full text-sm font-semibold hover:bg-indigo-700 transition-colors shadow'}
                   style={isEink ? { border: '2px solid #000', background: '#000', color: '#fff', padding: '8px 18px', fontSize: 14, fontWeight: 700, borderRadius: 4 } : undefined}
                 >⚔️ 再戰一場</button>
               )}
               <button
-                onClick={onReset}
+                onClick={() => advanceFromVictory('home')}
                 className={isEink ? undefined : 'px-5 py-2.5 bg-white text-gray-600 border border-gray-200 rounded-full text-sm font-medium hover:bg-gray-50 transition-colors'}
                 style={isEink ? { border: '2px solid #000', background: '#fff', color: '#000', padding: '8px 18px', fontSize: 14, fontWeight: 700, borderRadius: 4 } : undefined}
               >返回書架</button>
             </div>
+            {goalReviewNote && (
+              <p style={{ margin: '12px 0 0', fontSize: 11, color: isEink ? '#333' : '#8A7F72' }}>
+                📝 隨後彈出 1 條筆記逐句重温
+              </p>
+            )}
+            </div>
           </div>
         </div>
       )}
+
+      {/* 📝 達標後第二階段：半屏逐句重温筆記抽屜（窄屏由底升上約 55vh；寬屏由右側滑入約 48vw） */}
+      {(goalStage === 'review' || goalStage === 'review-exit') && goalReviewNote && (() => {
+        const totalSents = Math.max(goalReviewSentences.length, 1)
+        const safeIdx = Math.min(goalReviewIdx, totalSents - 1)
+        const currentSent = goalReviewSentences[safeIdx] ?? goalReviewNote.text
+        const isLastSent = safeIdx >= totalSents - 1
+        const progressPct = ((safeIdx + 1) / totalSents) * 100
+        const isExiting = goalStage === 'review-exit'
+        const noteDate = goalReviewNote.createdAt ? new Date(goalReviewNote.createdAt).toLocaleDateString('en-CA') : ''
+
+        return (
+          <div
+            className={`fixed inset-0 z-50 ${!isEink ? (isExiting ? 'review-backdrop-out' : 'review-backdrop-in') : ''}`}
+            style={isEink ? {
+              background: 'rgba(255,255,255,0.6)',
+            } : {
+              background: 'rgba(20, 18, 15, 0.36)',
+              backdropFilter: 'blur(3px)',
+              WebkitBackdropFilter: 'blur(3px)',
+            }}
+            onClick={closeGoalReview}
+          >
+            <aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="重温筆記"
+              className={`review-drawer-panel flex flex-col overflow-hidden ${isEink ? 'review-drawer-eink' : isExiting ? 'review-drawer-out' : 'review-drawer-in'}`}
+              style={{
+                background: isEink ? '#fff' : '#FAF7F2',
+                borderColor: isEink ? '#000' : '#E6DFD2',
+              }}
+              onClick={e => e.stopPropagation()}
+            >
+              {/* 頂部細進度條 */}
+              <div style={{ height: isEink ? 2 : 3, background: isEink ? '#e5e5e5' : 'rgba(15, 118, 110, 0.1)', flexShrink: 0 }}>
+                <div
+                  style={{
+                    height: '100%',
+                    width: `${progressPct}%`,
+                    background: isEink ? '#000' : '#0f766e',
+                    transition: isEink ? undefined : 'width 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                />
+              </div>
+
+              {/* 頂欄（窄屏支援向下輕掃關閉） */}
+              <div
+                className={`px-6 pt-3 pb-2 shrink-0 ${!isEink ? 'review-stagger-1' : ''}`}
+                onTouchStart={e => { reviewSwipeStartYRef.current = e.touches[0]?.clientY ?? null }}
+                onTouchEnd={e => {
+                  const startY = reviewSwipeStartYRef.current
+                  reviewSwipeStartYRef.current = null
+                  const endY = e.changedTouches[0]?.clientY
+                  if (startY !== null && endY !== undefined && endY - startY > 68) closeGoalReview()
+                }}
+              >
+                {!isEink && (
+                  <div className="md:hidden flex justify-center mb-2.5">
+                    <span style={{ width: 38, height: 4, borderRadius: 999, background: '#D8CFC0' }} />
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span style={{ fontSize: 12, fontWeight: 700, color: isEink ? '#000' : '#0f766e', letterSpacing: '0.02em' }}>
+                      📝 重温筆記
+                    </span>
+                    {totalSents > 1 && (
+                      <span className="tabular-nums" style={{ fontSize: 11, fontWeight: 600, color: isEink ? '#333' : '#8A7F72' }}>
+                        {safeIdx + 1} / {totalSents}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {hasMultipleNotes && goalReviewStatus === 'idle' && (
+                      <button
+                        onClick={() => drawGoalReviewNote(goalReviewNote.id)}
+                        style={isEink ? {
+                          fontSize: 11, fontWeight: 700, color: '#000',
+                          border: '1px solid #000', background: '#fff', padding: '2px 8px',
+                        } : {
+                          fontSize: 12, fontWeight: 600, color: '#6E6458',
+                          background: 'transparent', border: 'none', padding: '4px 6px', cursor: 'pointer',
+                        }}
+                      >
+                        ↺ 換一條
+                      </button>
+                    )}
+                    <button
+                      onClick={closeGoalReview}
+                      aria-label="略過重温"
+                      style={isEink ? {
+                        fontSize: 12, fontWeight: 700, color: '#000',
+                        border: '1px solid #000', background: '#fff', padding: '2px 7px',
+                      } : {
+                        color: '#8A7F72', background: 'transparent', border: 'none',
+                        padding: 4, cursor: 'pointer', display: 'flex', alignItems: 'center',
+                      }}
+                    >
+                      <X size={17} />
+                    </button>
+                  </div>
+                </div>
+                <p
+                  key={goalReviewNote.id}
+                  className="truncate"
+                  style={{ fontSize: 12, color: isEink ? '#333' : '#8A7F72', margin: '4px 0 0' }}
+                >
+                  {goalReviewNote.source || '我的筆記'}{noteDate ? ` · ${noteDate}` : ''}
+                </p>
+              </div>
+
+              {/* 中央逐句閱讀區：點左 35% 上一句、右 65% 下一句 */}
+              <div
+                onClick={handleGoalReviewStageTap}
+                className={`flex-1 flex flex-col items-center justify-center px-7 sm:px-12 py-4 overflow-y-auto select-text ${!isEink ? 'review-stagger-2' : ''}`}
+                style={{ cursor: totalSents > 1 ? 'pointer' : 'default' }}
+              >
+                <p
+                  key={`${goalReviewNote.id}-${safeIdx}`}
+                  className={!isEink ? (goalReviewDir === 'next' ? 'review-sent-in-next' : 'review-sent-in-prev') : undefined}
+                  style={{
+                    margin: 0,
+                    maxWidth: '30ch',
+                    textAlign: 'center',
+                    fontFamily: textFontFamily,
+                    fontSize: isEink ? 'clamp(1.15rem, 2.5vw, 1.5rem)' : 'clamp(1.2rem, 2.6vw, 1.65rem)',
+                    lineHeight: 1.85,
+                    color: isEink ? '#000' : '#2A241E',
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-word',
+                    textWrap: 'balance',
+                  }}
+                >
+                  {currentSent}
+                </p>
+                {isLastSent && goalReviewNote.meta && (
+                  <p
+                    style={{
+                      margin: '16px 0 0',
+                      maxWidth: '38ch',
+                      textAlign: 'center',
+                      fontSize: 12,
+                      lineHeight: 1.6,
+                      color: isEink ? '#333' : '#8A7F72',
+                      whiteSpace: 'pre-wrap',
+                    }}
+                  >
+                    {goalReviewNote.meta}
+                  </p>
+                )}
+                {safeIdx === 0 && totalSents > 1 && (
+                  <p style={{ margin: '18px 0 0', fontSize: 11, color: isEink ? '#444' : '#A69B8C' }}>
+                    輕觸右側或按空白鍵下一句
+                  </p>
+                )}
+              </div>
+
+              {/* 底欄控制：未到最後一句翻句；到最後一句確認温習狀態並自動收起 */}
+              <div
+                className={`px-6 pb-6 pt-3 shrink-0 flex items-center justify-between gap-3 ${!isEink ? 'review-stagger-3' : ''}`}
+                style={{ paddingBottom: 'max(22px, env(safe-area-inset-bottom))' }}
+              >
+                {!isLastSent ? (
+                  <>
+                    <button
+                      onClick={goalReviewPrev}
+                      disabled={safeIdx === 0}
+                      style={isEink ? {
+                        padding: '8px 16px', fontSize: 13, fontWeight: 700,
+                        border: '1.5px solid #000', background: '#fff', color: '#000',
+                        opacity: safeIdx === 0 ? 0.3 : 1,
+                      } : {
+                        padding: '9px 16px', fontSize: 13, fontWeight: 600,
+                        border: '1px solid #DED6C8', background: 'transparent', color: '#5A5147',
+                        borderRadius: 999, cursor: safeIdx === 0 ? 'default' : 'pointer',
+                        opacity: safeIdx === 0 ? 0.35 : 1,
+                        transition: 'opacity 160ms ease',
+                      }}
+                    >
+                      ← 上一句
+                    </button>
+                    <button
+                      onClick={goalReviewNext}
+                      style={isEink ? {
+                        padding: '8px 22px', fontSize: 13, fontWeight: 700,
+                        border: '2px solid #000', background: '#000', color: '#fff',
+                      } : {
+                        padding: '10px 24px', fontSize: 13, fontWeight: 600,
+                        border: 'none', background: '#2A241E', color: '#FAF7F2',
+                        borderRadius: 999, cursor: 'pointer',
+                        boxShadow: '0 4px 14px rgba(42, 36, 30, 0.18)',
+                      }}
+                    >
+                      下一句 →
+                    </button>
+                  </>
+                ) : goalReviewStatus === 'idle' ? (
+                  <>
+                    {totalSents > 1 ? (
+                      <button
+                        onClick={goalReviewPrev}
+                        aria-label="上一句"
+                        style={isEink ? {
+                          padding: '8px 12px', fontSize: 13, fontWeight: 700,
+                          border: '1.5px solid #000', background: '#fff', color: '#000',
+                        } : {
+                          padding: '9px 14px', fontSize: 13, fontWeight: 600,
+                          border: '1px solid #DED6C8', background: 'transparent', color: '#5A5147',
+                          borderRadius: 999, cursor: 'pointer',
+                        }}
+                      >
+                        ←
+                      </button>
+                    ) : <span />}
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        onClick={handleGoalReviewAgain}
+                        title="今日計進度，但呢張卡下次抽卡會再出現"
+                        style={isEink ? {
+                          padding: '8px 16px', fontSize: 13, fontWeight: 700,
+                          background: '#fff', color: '#000', border: '1.5px solid #000',
+                        } : {
+                          padding: '10px 18px', fontSize: 13, fontWeight: 600,
+                          background: '#fff', color: '#4A4238', border: '1px solid #D8D0C3',
+                          borderRadius: 999, cursor: 'pointer',
+                        }}
+                      >
+                        ↻ 再重温
+                      </button>
+                      <button
+                        onClick={handleGoalReviewKnown}
+                        style={isEink ? {
+                          padding: '8px 20px', fontSize: 13, fontWeight: 700,
+                          background: '#000', color: '#fff', border: '2px solid #000',
+                        } : {
+                          padding: '10px 22px', fontSize: 13, fontWeight: 600,
+                          background: '#0f766e', color: '#fff', border: 'none',
+                          borderRadius: 999, cursor: 'pointer',
+                          boxShadow: '0 4px 14px rgba(15, 118, 110, 0.28)',
+                        }}
+                      >
+                        ✓ 温習咗
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="w-full text-center" style={{ fontSize: 13, fontWeight: 600, color: isEink ? '#000' : '#0f766e', padding: '8px 0' }}>
+                    {goalReviewStatus === 'known' ? '✓ 已標記温習咗' : '↻ 已記低，下次再重温'}
+                  </div>
+                )}
+              </div>
+            </aside>
+          </div>
+        )
+      })()}
 
       {/* 🔍 查詞彈窗：墨水屏長按 / 普通模式選字 */}
       {einkDict && (
