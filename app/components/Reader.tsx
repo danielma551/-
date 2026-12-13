@@ -1292,7 +1292,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
     setLightboxIdx(null)
     setDictImages({ status: 'loading', images: [] })
     try {
-      const res = await fetch(`/api/images?q=${encodeURIComponent(word)}`, { signal: ctrl.signal })
+      const res = await fetch(`/api/images?q=${encodeURIComponent(word)}&v=2`, { signal: ctrl.signal })
       if (!res.ok) {
         setDictImages({ status: 'empty', images: [] })
         return
@@ -4830,27 +4830,45 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
             onClick={e => e.stopPropagation()}
           >
             {/* 標題列 */}
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className="flex items-center justify-center rounded-full text-white text-sm font-bold"
-                  style={{ width: 28, height: 28, background: isEink ? '#000' : '#1a3a2a', flexShrink: 0 }}
-                >詞</span>
-                <span className="truncate" style={{ fontSize: 20, fontWeight: 700, color: isEink ? '#000' : '#1a3a2a' }}>
-                  {dictPicker
-                    ? dictPicker.sentence.slice(dictPicker.tokens[dictPicker.start].start, dictPicker.tokens[dictPicker.end].end).trim()
-                    : (dictOriginalWord.current || einkDict.word)}
-                </span>
-              </div>
-              <button
-                onClick={closeEinkDict}
-                style={isEink ? {
-                  border: '1.5px solid #000', borderRadius: 4, padding: '4px 12px', fontSize: 13, fontWeight: 700, background: '#fff', flexShrink: 0,
-                } : {
-                  border: 'none', background: '#f3f4f6', borderRadius: 8, padding: '4px 12px', fontSize: 13, cursor: 'pointer', flexShrink: 0,
-                }}
-              >關閉</button>
-            </div>
+            {(() => {
+              const activeWord = dictPicker
+                ? dictPicker.sentence.slice(dictPicker.tokens[dictPicker.start].start, dictPicker.tokens[dictPicker.end].end).trim()
+                : (dictOriginalWord.current || einkDict.word)
+              return (
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="flex items-center justify-center rounded-full text-white text-sm font-bold"
+                      style={{ width: 28, height: 28, background: isEink ? '#000' : '#1a3a2a', flexShrink: 0 }}
+                    >詞</span>
+                    <span className="truncate" style={{ fontSize: 20, fontWeight: 700, color: isEink ? '#000' : '#1a3a2a' }}>{activeWord}</span>
+                    {dictImages.status === 'loading' && (
+                      <span style={{ fontSize: 11, color: isEink ? '#333' : '#9ca3af', flexShrink: 0 }}>搵圖中⋯</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <a
+                      href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(activeWord)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={isEink ? {
+                        border: '1.5px solid #000', borderRadius: 4, padding: '4px 9px', fontSize: 12, fontWeight: 700, color: '#000', background: '#fff', textDecoration: 'none',
+                      } : {
+                        background: '#FAF6EE', border: '1px solid #EAE0CD', borderRadius: 8, padding: '4px 10px', fontSize: 12, fontWeight: 600, color: '#7C4A15', textDecoration: 'none',
+                      }}
+                    >🖼️ 搜圖 ↗</a>
+                    <button
+                      onClick={closeEinkDict}
+                      style={isEink ? {
+                        border: '1.5px solid #000', borderRadius: 4, padding: '4px 12px', fontSize: 13, fontWeight: 700, background: '#fff',
+                      } : {
+                        border: 'none', background: '#f3f4f6', borderRadius: 8, padding: '4px 12px', fontSize: 13, cursor: 'pointer',
+                      }}
+                    >關閉</button>
+                  </div>
+                </div>
+              )
+            })()}
 
             {/* ── 🎯 逐字／逐詞點選微調條（點起點→點終點，或用左右加減掣逐格修剪）── */}
             {dictPicker && dictPicker.tokens.length > 0 && (() => {
@@ -4953,37 +4971,14 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
               )
             })()}
 
-            {/* ── 🖼️ 參考圖片（Wikipedia / Wikimedia Commons，自動載入，點擊可放大）── */}
-            <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: isEink ? '1.5px dashed #000' : '1px solid #eee' }}>
+            {/* ── 🖼️ 參考圖片（只有搵到高相關百科實景圖先展開，抽象詞唔佔空間）── */}
+            {dictImages.status === 'ok' && dictImages.images.length > 0 && (
+            <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: isEink ? '1.5px dashed #000' : '1px solid #eee', animation: isEink ? undefined : 'fade-up 200ms ease-out both' }}>
               <div className="flex items-center justify-between gap-2 mb-2">
                 <p style={{ fontSize: 12, fontWeight: 700, color: isEink ? '#000' : '#92400E', margin: 0 }}>
-                  🖼️ 參考圖片
+                  🖼️ 參考圖片{dictImages.title ? ` · ${dictImages.title}` : ''}
                 </p>
-                <a
-                  href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(dictOriginalWord.current || einkDict.word)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: isEink ? '#000' : '#6b7280',
-                    textDecoration: isEink ? 'underline' : 'none',
-                  }}
-                >
-                  Google 搜圖 ↗
-                </a>
               </div>
-
-              {dictImages.status === 'loading' && (
-                isEink ? (
-                  <p style={{ fontSize: 13, color: '#333', margin: 0 }}>搜尋圖片中⋯</p>
-                ) : (
-                  <div className="flex gap-2.5 overflow-hidden">
-                    <div className="h-28 w-40 rounded-xl bg-stone-100 animate-pulse shrink-0" />
-                    <div className="h-28 w-40 rounded-xl bg-stone-100 animate-pulse shrink-0" />
-                  </div>
-                )
-              )}
 
               {dictImages.status === 'ok' && dictImages.images.length === 1 && (() => {
                 const img = dictImages.images[0]
@@ -5081,31 +5076,8 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
                 </>
               )}
 
-              {dictImages.status === 'empty' && (
-                dictImages.extract ? (
-                  <p style={{ fontSize: 12, lineHeight: 1.6, color: isEink ? '#000' : '#6b7280', margin: 0 }} className="line-clamp-2">
-                    {dictImages.extract}
-                    {dictImages.pageUrl && (
-                      <>
-                        {' '}
-                        <a
-                          href={dictImages.pageUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ color: isEink ? '#000' : '#0f766e', fontWeight: 600, textDecoration: isEink ? 'underline' : 'none' }}
-                        >
-                          Wikipedia ↗
-                        </a>
-                      </>
-                    )}
-                  </p>
-                ) : (
-                  <p style={{ fontSize: 12, color: isEink ? '#333' : '#9ca3af', margin: 0 }}>
-                    暫未搵到百科圖片，可點右上角直接去 Google 搜圖。
-                  </p>
-                )
-              )}
             </div>
+            )}
 
             {/* ── 👥 人物關係（DeepSeek + 關係圖快取，認得人物時自動顯示）── */}
             <div style={{ marginBottom: 14 }}>
