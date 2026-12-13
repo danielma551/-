@@ -11,8 +11,22 @@ interface RefImage {
   thumbUrl: string
   fullUrl: string
   title: string
-  source: 'zh-wiki' | 'en-wiki' | 'commons'
+  source: 'zh-wiki' | 'en-wiki' | 'commons' | 'google'
   pageUrl: string
+}
+
+type GoogleProvider = 'serpapi' | 'serper'
+
+const GOOGLE_CACHE_TTL_MS = 24 * 60 * 60 * 1000
+const GOOGLE_CACHE_MAX = 200
+const googleCache = new Map<string, { ts: number; images: RefImage[] }>()
+
+function getGoogleProvider(): { provider: GoogleProvider; key: string } | null {
+  const serpApi = process.env.SERPAPI_API_KEY?.trim()
+  if (serpApi) return { provider: 'serpapi', key: serpApi }
+  const serper = process.env.SERPER_API_KEY?.trim()
+  if (serper) return { provider: 'serper', key: serper }
+  return null
 }
 
 interface WikiPageHit {
@@ -314,12 +328,134 @@ async function searchCommonsStrict(term: string, limit = 8): Promise<RefImage[]>
   }
   return out
 }
+async function searchGoogleImages(
+  query: string,
+  queryCjk: boolean,
+  cfg: { provider: GoogleProvider; key: string }
+): Promise<RefImage[]> {
+  const cacheKey = `${cfg.provider}:${queryCjk ? 'zh' : 'en'}:${normKey(query) || query.toLowerCase()}`
+  const cached = googleCache.get(cacheKey)
+  if (cached && Date.now() - cached.ts < GOOGLE_CACHE_TTL_MS) {
+    return cached.images
+  }
+
+  const hl = queryCjk ? 'zh-tw' : 'en'
+  const gl = queryCjk ? 'hk' : 'us'
+  const rawItems: { thumb?: string; full?: string; title?: string; link?: string }[] = []
+
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 7000)
+  try {
+    if (cfg.provider === 'serpapi') {
+      const url =
+        `https://serpapi.com/search.json?engine=google_images` +
+        `&q=${encodeURIComponent(query)}&hl=${hl}&gl=${gl}&safe=active` +
+        `&api_key=${encodeURIComponent(cfg.key)}`
+      const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } })
+      if (res.ok) {
+        const data = (await res.json()) as any
+        const list = Array.isArray(data?.images_results) ? data.images_results : []
+        for (const item of list.slice(0, 12)) {
+          rawItems.push({
+            thumb: typeof item?.thumbnail === 'string' ? item.thumbnail : undefined,
+            full: typeof item?.original === 'string' ? item.original : undefined,
+            title: typeof item?.title === 'string' ? item.title : query,
+            link: typeof item?.link === 'string' ? item.link : undefined,
+          })
+        }
+      }
+    } else {
+      const res = await fetch('https://google.serper.dev/images', {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: {
+          'X-API-KEY': cfg.key,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ q: query, num: 10, hl, gl }),
+      })
+      if (res.ok) {
+        const data = (await res.json()) as any
+        const list = Array.isArray(data?.images) ? data.images : []
+        for (const item of list.slice(0, 12)) {
+          rawItems.push({
+            thumb: typeof item?.thumbnailUrl === 'string' ? item.thumbnailUrl : undefined,
+            full: typeof item?.imageUrl === 'string' ? item.imageUrl : undefined,
+            title: typeof item?.title === 'string' ? item.title : query,
+            link: typeof item?.link === 'string' ? item.link : undefined,
+          })
+        }
+      }
+    }
+  } catch {
+    return []
+  } finally {
+    clearTimeout(timer)
+  }
+
+  const seen = new Set<string>()
+  const out: RefImage[] = []
+  for (const item of rawItems) {
+    if (out.length >= MAX_IMAGES) break
+    const thumbUrl = item.thumb && /^https?:\/\//i.test(item.thumb) ? item.thumb : undefined
+    const fullCand = item.full && /^https?:\/\//i.test(item.full) && !BLOCKED_EXT_RE.test(item.full.split('?')[0]) ? item.full : undefined
+    const resolvedThumb = thumbUrl || fullCand
+    if (!resolvedThumb) continue
+    const dedupKey = (fullCand || resolvedThumb).split('?')[0].toLowerCase()
+    if (seen.has(dedupKey)) continue
+    seen.add(dedupKey)
+    out.push({
+      thumbUrl: resolvedThumb,
+      fullUrl: fullCand || resolvedThumb,
+      title: item.title?.trim() || query,
+      source: 'google',
+      pageUrl: item.link && /^https?:\/\//i.test(item.link)
+        ? item.link
+        : `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(query)}`,
+    })
+  }
+
+  if (out.length > 0) {
+    if (googleCache.size >= GOOGLE_CACHE_MAX) {
+      const oldest = googleCache.keys().next().value
+      if (oldest) googleCache.delete(oldest)
+    }
+    googleCache.set(cacheKey, { ts: Date.now(), images: out })
+  }
+  return out
+}
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url)
   const query = searchParams.get('q')?.trim() || ''
   if (!query) return Response.json({ error: 'no query' }, { status: 400 })
+
+  const googleCfg = getGoogleProvider()
+  const googleAvailable = Boolean(googleCfg)
+  const forceGoogle = searchParams.get('google') === '1'
+  const queryCjk = isCJK(query)
+  const cacheHeader = googleAvailable
+    ? 'public, s-maxage=86400, stale-while-revalidate=604800'
+    : 'public, s-maxage=300, stale-while-revalidate=3600'
+
+  // 用戶手動按需點「Google 補圖 / 換 Google 圖」：直接攞頭 4 張
+  if (forceGoogle) {
+    const gImgs = googleCfg ? await searchGoogleImages(query, queryCjk, googleCfg) : []
+    return Response.json(
+      {
+        title: query,
+        extract: null,
+        imageUrl: gImgs[0]?.thumbUrl ?? null,
+        lang: queryCjk ? 'zh' : 'en',
+        pageUrl: null,
+        images: gImgs,
+        source: gImgs.length > 0 ? 'google' : 'none',
+        googleAvailable,
+      },
+      { headers: { 'Cache-Control': cacheHeader } }
+    )
+  }
 
   const seen = new Set<string>()
   const images: RefImage[] = []
@@ -332,7 +468,6 @@ export async function GET(req: Request) {
   }
 
   let primary: WikiPageHit | null = null
-  const queryCjk = isCJK(query)
   const isSpecificQuery = queryCjk ? normKey(query).length >= 3 : normKey(query).length >= 6
 
   if (queryCjk) {
@@ -385,6 +520,16 @@ export async function GET(req: Request) {
     }
   }
 
+  let source: 'wiki' | 'google' | 'none' = images.length > 0 ? 'wiki' : 'none'
+
+  // 策略 1（維基優先＋Google 補底）：只有確認係真實百科詞條但維基／Commons 冇圖時先自動補查，
+  // 抽象動詞／虛詞唔會自動扣 quota（用戶仍可在彈窗內手動一撳「Google 補圖」）
+  if (images.length === 0 && primary && googleCfg) {
+    const gImgs = await searchGoogleImages(primary.title || query, queryCjk, googleCfg)
+    for (const g of gImgs) pushImage(g)
+    if (images.length > 0) source = 'google'
+  }
+
   return Response.json(
     {
       title: primary?.title ?? query,
@@ -393,10 +538,12 @@ export async function GET(req: Request) {
       lang: primary?.lang ?? (queryCjk ? 'zh' : 'en'),
       pageUrl: primary?.pageUrl ?? null,
       images,
+      source,
+      googleAvailable,
     },
     {
       headers: {
-        'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+        'Cache-Control': cacheHeader,
       },
     }
   )

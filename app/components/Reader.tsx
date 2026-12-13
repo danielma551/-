@@ -1257,13 +1257,15 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
   const [aiDef, setAiDef] = useState<{ status: 'idle' | 'loading' | 'ok' | 'error'; text?: string }>({ status: 'idle' })
   // 👥 人物關係（DeepSeek + 人物關係圖快取）
   const [charRel, setCharRel] = useState<{ status: 'idle' | 'loading' | 'ok' | 'error'; text?: string }>({ status: 'idle' })
-  // 🖼️ 選字參考圖片（Wikipedia / Wikimedia Commons，自動隨查詞彈出）
-  type RefImageItem = { thumbUrl: string; fullUrl: string; title: string; source: 'zh-wiki' | 'en-wiki' | 'commons'; pageUrl: string }
+  // 🖼️ 選字參考圖片（維基優先，缺圖時可由 SerpApi / Serper Google Images 補底）
+  type RefImageItem = { thumbUrl: string; fullUrl: string; title: string; source: 'zh-wiki' | 'en-wiki' | 'commons' | 'google'; pageUrl: string }
   const [dictImages, setDictImages] = useState<{
     status: 'idle' | 'loading' | 'ok' | 'empty'
     title?: string
     extract?: string | null
     pageUrl?: string | null
+    source?: 'wiki' | 'google' | 'none'
+    googleAvailable?: boolean
     images: RefImageItem[]
   }>({ status: 'idle', images: [] })
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null)
@@ -1285,16 +1287,26 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
   const longPressStart = useRef<{ x: number; y: number; t: number; moved: boolean } | null>(null)
   const dictOpenedAt = useRef(0)              // 開啟時間：吸收 touchend 後嘅合成 click
 
-  const fetchDictImages = async (word: string) => {
+  const fetchDictImages = async (word: string, opts?: { google?: boolean }) => {
     if (dictImgAbortRef.current) dictImgAbortRef.current.abort()
     const ctrl = new AbortController()
     dictImgAbortRef.current = ctrl
+    const forceGoogle = Boolean(opts?.google)
     setLightboxIdx(null)
-    setDictImages({ status: 'loading', images: [] })
+    setDictImages(prev => ({
+      status: 'loading',
+      images: forceGoogle ? prev.images : [],
+      title: forceGoogle ? prev.title : undefined,
+      extract: forceGoogle ? prev.extract : null,
+      pageUrl: forceGoogle ? prev.pageUrl : null,
+      source: forceGoogle ? prev.source : undefined,
+      googleAvailable: prev.googleAvailable,
+    }))
     try {
-      const res = await fetch(`/api/images?q=${encodeURIComponent(word)}&v=2`, { signal: ctrl.signal })
+      const qs = `q=${encodeURIComponent(word)}${forceGoogle ? '&google=1' : ''}&v=3`
+      const res = await fetch(`/api/images?${qs}`, { signal: ctrl.signal })
       if (!res.ok) {
-        setDictImages({ status: 'empty', images: [] })
+        setDictImages(prev => ({ status: 'empty', images: [], googleAvailable: prev.googleAvailable }))
         return
       }
       const data = await res.json()
@@ -1306,19 +1318,22 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
               thumbUrl: data.imageUrl,
               fullUrl: data.imageUrl,
               title: data.title || word,
-              source: data.lang === 'en' ? 'en-wiki' : 'zh-wiki',
+              source: data.source === 'google' ? 'google' : (data.lang === 'en' ? 'en-wiki' : 'zh-wiki'),
               pageUrl: data.pageUrl || `https://${data.lang || 'zh'}.wikipedia.org/wiki/${encodeURIComponent(data.title || word)}`,
             }]
           : []
-      setDictImages({
+      const src: 'wiki' | 'google' | 'none' = data.source ?? (list.length > 0 ? (forceGoogle ? 'google' : 'wiki') : 'none')
+      setDictImages(prev => ({
         status: list.length > 0 ? 'ok' : 'empty',
-        title: data.title || word,
-        extract: data.extract ?? null,
-        pageUrl: data.pageUrl ?? null,
+        title: forceGoogle ? (prev.title || data.title || word) : (data.title || word),
+        extract: forceGoogle ? (prev.extract ?? null) : (data.extract ?? null),
+        pageUrl: forceGoogle ? (prev.pageUrl ?? null) : (data.pageUrl ?? null),
+        source: src,
+        googleAvailable: typeof data.googleAvailable === 'boolean' ? data.googleAvailable : prev.googleAvailable,
         images: list,
-      })
+      }))
     } catch {
-      if (!ctrl.signal.aborted) setDictImages({ status: 'empty', images: [] })
+      if (!ctrl.signal.aborted) setDictImages(prev => ({ status: 'empty', images: [], googleAvailable: prev.googleAvailable }))
     }
   }
 
@@ -4847,6 +4862,17 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
                     )}
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
+                    {dictImages.googleAvailable && dictImages.status === 'empty' && dictImages.source !== 'google' && (
+                      <button
+                        type="button"
+                        onClick={() => fetchDictImages(activeWord, { google: true })}
+                        style={isEink ? {
+                          border: '1.5px solid #000', borderRadius: 4, padding: '4px 9px', fontSize: 12, fontWeight: 700, color: '#fff', background: '#000', cursor: 'pointer',
+                        } : {
+                          background: '#0f766e', border: 'none', borderRadius: 8, padding: '4px 10px', fontSize: 12, fontWeight: 600, color: '#fff', cursor: 'pointer',
+                        }}
+                      >✨ 補 Google 圖</button>
+                    )}
                     <a
                       href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(activeWord)}`}
                       target="_blank"
@@ -4856,7 +4882,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
                       } : {
                         background: '#FAF6EE', border: '1px solid #EAE0CD', borderRadius: 8, padding: '4px 10px', fontSize: 12, fontWeight: 600, color: '#7C4A15', textDecoration: 'none',
                       }}
-                    >🖼️ 搜圖 ↗</a>
+                    >{dictImages.googleAvailable && dictImages.status === 'empty' && dictImages.source !== 'google' ? '↗' : '🖼️ 搜圖 ↗'}</a>
                     <button
                       onClick={closeEinkDict}
                       style={isEink ? {
@@ -4971,16 +4997,29 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
               )
             })()}
 
-            {/* ── 🖼️ 參考圖片（只有搵到高相關百科實景圖先展開，抽象詞唔佔空間）── */}
-            {dictImages.status === 'ok' && dictImages.images.length > 0 && (
-            <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: isEink ? '1.5px dashed #000' : '1px solid #eee', animation: isEink ? undefined : 'fade-up 200ms ease-out both' }}>
+            {/* ── 🖼️ 參考圖片（維基優先，缺圖時自動／按需由 Google Images 補底）── */}
+            {dictImages.images.length > 0 && (dictImages.status === 'ok' || dictImages.status === 'loading') && (
+            <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: isEink ? '1.5px dashed #000' : '1px solid #eee', opacity: dictImages.status === 'loading' ? 0.6 : 1, transition: isEink ? undefined : 'opacity 160ms ease', animation: isEink ? undefined : 'fade-up 200ms ease-out both' }}>
               <div className="flex items-center justify-between gap-2 mb-2">
                 <p style={{ fontSize: 12, fontWeight: 700, color: isEink ? '#000' : '#92400E', margin: 0 }}>
-                  🖼️ 參考圖片{dictImages.title ? ` · ${dictImages.title}` : ''}
+                  🖼️ 參考圖片 · {dictImages.source === 'google' ? 'Google Images' : (dictImages.title || 'Wikipedia')}
                 </p>
+                {dictImages.googleAvailable && dictImages.source !== 'google' && dictImages.status === 'ok' && (
+                  <button
+                    type="button"
+                    onClick={() => fetchDictImages(dictPicker ? dictPicker.sentence.slice(dictPicker.tokens[dictPicker.start].start, dictPicker.tokens[dictPicker.end].end).trim() : (dictOriginalWord.current || einkDict.word), { google: true })}
+                    style={isEink ? {
+                      fontSize: 11, fontWeight: 700, color: '#000', border: '1px solid #000', background: '#fff', padding: '1px 6px', cursor: 'pointer',
+                    } : {
+                      fontSize: 11, fontWeight: 600, color: '#0f766e', background: 'transparent', border: 'none', padding: '1px 2px', cursor: 'pointer',
+                    }}
+                  >
+                    換 Google 圖
+                  </button>
+                )}
               </div>
 
-              {dictImages.status === 'ok' && dictImages.images.length === 1 && (() => {
+              {dictImages.images.length === 1 && (() => {
                 const img = dictImages.images[0]
                 return (
                   <div className="flex gap-3 items-start">
@@ -5024,7 +5063,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
                 )
               })()}
 
-              {dictImages.status === 'ok' && dictImages.images.length > 1 && (
+              {dictImages.images.length > 1 && (
                 <>
                   <div className="flex gap-2.5 overflow-x-auto pb-1 snap-x">
                     {dictImages.images.map((img, idx) => (
