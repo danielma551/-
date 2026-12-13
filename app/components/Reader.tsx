@@ -98,6 +98,73 @@ const PAPER_GRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="h
 
 const SHOW_QUEST_BAR = true as boolean   // 第二條（打怪征途）進度條：用戶要求加返
 
+// 查詞彈窗「逐字／逐詞微調條」分詞：英文單詞與數字保持完整一格，漢字／假名逐隻拆開，標點保留作定位參考
+interface PickerToken {
+  text: string
+  start: number
+  end: number
+  selectable: boolean
+}
+
+function tokenizeForPicker(sentence: string): PickerToken[] {
+  const tokens: PickerToken[] = []
+  const re = /[A-Za-z][A-Za-z'’\-]*|[0-9]+(?:\.[0-9]+)?|\s+|./gu
+  let m: RegExpExecArray | null
+  while ((m = re.exec(sentence)) !== null) {
+    const text = m[0]
+    if (/^\s+$/.test(text)) continue
+    const selectable = /[A-Za-z0-9\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/u.test(text)
+    tokens.push({ text, start: m.index, end: m.index + text.length, selectable })
+  }
+  return tokens
+}
+
+function findAdjacentSelectable(tokens: PickerToken[], fromIdx: number, dir: -1 | 1): number {
+  for (let i = fromIdx + dir; i >= 0 && i < tokens.length; i += dir) {
+    if (tokens[i].selectable) return i
+  }
+  return -1
+}
+
+function findInitialTokenRange(
+  tokens: PickerToken[],
+  sentence: string,
+  word: string,
+  anchorOffset?: number
+): { start: number; end: number } | null {
+  if (!tokens.length || !word) return null
+  const cleanWord = word.trim()
+  if (!cleanWord) return null
+  // 搵距離觸控位置最近嘅一次出現，避免同字出現兩次時高亮錯位
+  const lowerSent = sentence.toLowerCase()
+  const lowerWord = cleanWord.toLowerCase()
+  let bestPos = -1
+  let bestDist = Infinity
+  let from = 0
+  while (from <= lowerSent.length - lowerWord.length) {
+    const idx = lowerSent.indexOf(lowerWord, from)
+    if (idx === -1) break
+    const dist = anchorOffset !== undefined ? Math.abs(idx - anchorOffset) : idx
+    if (dist < bestDist) {
+      bestDist = dist
+      bestPos = idx
+    }
+    from = idx + 1
+  }
+  if (bestPos < 0) return null
+  const matchEnd = bestPos + cleanWord.length
+  let start = -1
+  let end = -1
+  for (let i = 0; i < tokens.length; i++) {
+    if (!tokens[i].selectable) continue
+    if (tokens[i].end > bestPos && tokens[i].start < matchEnd) {
+      if (start === -1) start = i
+      end = i
+    }
+  }
+  return start !== -1 ? { start, end } : null
+}
+
 // 達標後抽一條筆記重温（優先本輪未温／標記再重温 → 今日未温 → 全部筆記，唔主動改動 review-cycle-start）
 function pickGoalReviewNote(excludeId?: string): { note: ReviewNote | null; total: number } {
   const valid = reviewStorage.getAll().filter(n => n.text.trim().length > 0)
@@ -1200,7 +1267,18 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
     images: RefImageItem[]
   }>({ status: 'idle', images: [] })
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null)
+  // 🎯 查詞彈窗內置「逐字／逐詞點選微調條」（手機／平板精準選字，免同系統藍柄搏鬥）
+  const [dictPicker, setDictPicker] = useState<{
+    sentence: string
+    tokens: PickerToken[]
+    start: number
+    end: number
+    phase: 'ready' | 'picking-end'
+  } | null>(null)
   const dictImgAbortRef = useRef<AbortController | null>(null)
+  const aiAbortRef = useRef<AbortController | null>(null)
+  const dictReqSeqRef = useRef(0)
+  const pickerDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lastSelQueryRef = useRef<{ word: string; at: number }>({ word: '', at: 0 })
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const longPressFired = useRef(false)        // 長按已觸發：抑制隨後嘅 click 翻頁
@@ -1245,18 +1323,30 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
   }
 
   const closeEinkDict = () => {
+    dictReqSeqRef.current += 1
+    if (pickerDebounceRef.current) {
+      clearTimeout(pickerDebounceRef.current)
+      pickerDebounceRef.current = null
+    }
     if (dictImgAbortRef.current) {
       dictImgAbortRef.current.abort()
       dictImgAbortRef.current = null
     }
+    if (aiAbortRef.current) {
+      aiAbortRef.current.abort()
+      aiAbortRef.current = null
+    }
     setLightboxIdx(null)
+    setDictPicker(null)
     setEinkDict(null)
   }
 
-  // 清理計時器與進行中圖片請求（unmount 時）
+  // 清理計時器與進行中請求（unmount 時）
   useEffect(() => () => {
     if (longPressTimer.current) clearTimeout(longPressTimer.current)
+    if (pickerDebounceRef.current) clearTimeout(pickerDebounceRef.current)
     if (dictImgAbortRef.current) dictImgAbortRef.current.abort()
+    if (aiAbortRef.current) aiAbortRef.current.abort()
   }, [])
 
   // 查詞彈窗 / 圖片燈箱開啟時攔截 Esc 及左右鍵，避免誤翻底層書頁
@@ -1352,6 +1442,128 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
     return []
   }
 
+  // 統一查詢入口（支援序號防競態，微調選字時唔會被舊請求覆蓋）
+  const runDictLookup = async (word: string, explicitCands?: string[]) => {
+    const clean = word.trim()
+    if (!clean) return
+    const seq = ++dictReqSeqRef.current
+    dictOriginalWord.current = clean
+    setEinkDict({ word: clean, status: 'loading' })
+    fetchDictImages(clean)
+    aiDefine(clean)
+    if (findCachedCharacter(clean).matched) explainCharacter(clean)
+    else setCharRel({ status: 'idle' })
+
+    const cands = explicitCands ?? (() => {
+      const list: string[] = [clean]
+      if (/[一-鿿]/.test(clean) && clean.length > 1) {
+        for (let n = Math.min(clean.length - 1, 4); n >= 1; n--) list.push(clean.slice(0, n))
+      }
+      return list
+    })()
+    for (const w of cands) {
+      try {
+        const res = await fetch(`/api/dict?word=${encodeURIComponent(w)}`)
+        const data = await res.json()
+        if (dictReqSeqRef.current !== seq) return
+        if (res.ok && data.definition) {
+          setEinkDict({ word: w, status: 'ok', definition: data.definition })
+          return
+        }
+      } catch {
+        if (dictReqSeqRef.current !== seq) return
+        setEinkDict({ word: clean, status: 'error' })
+        return
+      }
+    }
+    if (dictReqSeqRef.current !== seq) return
+    setEinkDict({ word: clean, status: 'notfound' })
+  }
+
+  const initDictPicker = (sentence: string, word: string, anchorOffset?: number) => {
+    const cleanSent = sentence.trim()
+    if (!cleanSent) {
+      setDictPicker(null)
+      return
+    }
+    const tokens = tokenizeForPicker(cleanSent)
+    const range = findInitialTokenRange(tokens, cleanSent, word, anchorOffset)
+    if (!range) {
+      const firstSel = findAdjacentSelectable(tokens, -1, 1)
+      setDictPicker(firstSel >= 0 ? { sentence: cleanSent, tokens, start: firstSel, end: firstSel, phase: 'ready' } : null)
+      return
+    }
+    setDictPicker({ sentence: cleanSent, tokens, start: range.start, end: range.end, phase: 'ready' })
+  }
+
+  const schedulePickerLookup = (word: string, delayMs: number) => {
+    if (pickerDebounceRef.current) clearTimeout(pickerDebounceRef.current)
+    const clean = word.trim()
+    if (!clean) return
+    if (delayMs <= 0) {
+      pickerDebounceRef.current = null
+      runDictLookup(clean)
+      return
+    }
+    pickerDebounceRef.current = setTimeout(() => {
+      pickerDebounceRef.current = null
+      setDictPicker(prev => (prev ? { ...prev, phase: 'ready' } : null))
+      runDictLookup(clean)
+    }, delayMs)
+  }
+
+  const handlePickerTokenTap = (idx: number) => {
+    if (!dictPicker || !dictPicker.tokens[idx]?.selectable) return
+    vibrate(10)
+    if (dictPicker.phase === 'picking-end') {
+      if (idx === dictPicker.start && idx === dictPicker.end) {
+        const word = dictPicker.sentence.slice(dictPicker.tokens[idx].start, dictPicker.tokens[idx].end)
+        setDictPicker({ ...dictPicker, phase: 'ready' })
+        schedulePickerLookup(word, 0)
+      } else {
+        const start = Math.min(dictPicker.start, idx)
+        const end = Math.max(dictPicker.end, idx)
+        const word = dictPicker.sentence.slice(dictPicker.tokens[start].start, dictPicker.tokens[end].end)
+        setDictPicker({ ...dictPicker, start, end, phase: 'ready' })
+        schedulePickerLookup(word, 220)
+      }
+    } else {
+      const word = dictPicker.sentence.slice(dictPicker.tokens[idx].start, dictPicker.tokens[idx].end)
+      setDictPicker({ ...dictPicker, start: idx, end: idx, phase: 'picking-end' })
+      schedulePickerLookup(word, 680)
+    }
+  }
+
+  const adjustPickerEdge = (side: 'left' | 'right', delta: 1 | -1) => {
+    if (!dictPicker) return
+    let { start, end } = dictPicker
+    if (side === 'left') {
+      if (delta === 1) {
+        const prev = findAdjacentSelectable(dictPicker.tokens, start, -1)
+        if (prev < 0) return
+        start = prev
+      } else {
+        const next = findAdjacentSelectable(dictPicker.tokens, start, 1)
+        if (next < 0 || next > end) return
+        start = next
+      }
+    } else {
+      if (delta === 1) {
+        const next = findAdjacentSelectable(dictPicker.tokens, end, 1)
+        if (next < 0) return
+        end = next
+      } else {
+        const prev = findAdjacentSelectable(dictPicker.tokens, end, -1)
+        if (prev < start) return
+        end = prev
+      }
+    }
+    vibrate(10)
+    const word = dictPicker.sentence.slice(dictPicker.tokens[start].start, dictPicker.tokens[end].end)
+    setDictPicker({ ...dictPicker, start, end, phase: 'ready' })
+    schedulePickerLookup(word, 300)
+  }
+
   // 執行查詢：逐個候選詞試，第一個命中嘅就顯示
   const einkDictLookup = async (x: number, y: number) => {
     const pos = charFromPoint(x, y)
@@ -1363,28 +1575,10 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
     setTimeout(() => { longPressFired.current = false }, 700)   // 自動復位，避免食咗下一次翻頁
     vibrate(30)
     dictOpenedAt.current = Date.now()
-    dictContext.current = pos.text && !pos.text.startsWith('data:') ? pos.text : ''
-    dictOriginalWord.current = cands[0]
-    setEinkDict({ word: cands[0], status: 'loading' })
-    fetchDictImages(cands[0])
-    aiDefine(cands[0])
-    if (findCachedCharacter(cands[0]).matched) explainCharacter(cands[0])
-    else setCharRel({ status: 'idle' })
-
-    for (const w of cands) {
-      try {
-        const res = await fetch(`/api/dict?word=${encodeURIComponent(w)}`)
-        const data = await res.json()
-        if (res.ok && data.definition) {
-          setEinkDict({ word: w, status: 'ok', definition: data.definition })
-          return
-        }
-      } catch {
-        setEinkDict({ word: cands[0], status: 'error' })
-        return
-      }
-    }
-    setEinkDict({ word: cands[0], status: 'notfound' })
+    const ctx = pos.text && !pos.text.startsWith('data:') ? pos.text : ''
+    dictContext.current = ctx
+    initDictPicker(ctx, cands[0], pos.offset)
+    runDictLookup(cands[0], cands)
   }
 
   // ── 🔍 普通模式：選字查詞（mouseUp / touchEnd 後讀取 selection）──
@@ -1392,9 +1586,9 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
     if (isEink) return   // 墨水屏用長按，不用 selection
     const sel = window.getSelection()
     const text = sel?.toString().trim() ?? ''
-    // 中文超過 12 字通常是意外選中；英文（詞／詞組）放寬到 35 字元
+    // 放寬上限以免手機自動選長少少時無反應，打開後可用頂部逐字條快速修剪
     const isEnglishSel = /^[A-Za-z][A-Za-z'’\- ]*$/.test(text)
-    if (!text || text.length > (isEnglishSel ? 35 : 12)) return
+    if (!text || text.length > (isEnglishSel ? 40 : 18)) return
     // 避免手機 touchend + 合成 mouseup 連續觸發兩次同一查詢
     const now = Date.now()
     if (lastSelQueryRef.current.word === text && now - lastSelQueryRef.current.at < 350) return
@@ -1405,45 +1599,36 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
       if (note) { setGlossaryCard({ word: text.trim(), note }); return }
     }
     dictOpenedAt.current = now
-    const cur = sentences[currentIndex]
-    dictContext.current = cur && !cur.startsWith('data:') ? cur : ''
-    dictOriginalWord.current = text
-    setEinkDict({ word: text, status: 'loading' })
-    // 同步自動抓參考圖片（Wikipedia / Wikimedia Commons）
-    fetchDictImages(text)
-    // 自動先跑 AI 釋義（有 key 才跑）
-    aiDefine(text)
-    // 若關係圖快取認得呢個名 → 自動顯示人物關係；否則留一個按鈕俾用戶手動查
-    if (findCachedCharacter(text).matched) explainCharacter(text)
-    else setCharRel({ status: 'idle' })
-    // 對中文也試逐步縮短（先試整段，再試前4/3/2/1字）
-    const cands: string[] = [text]
-    if (/[一-鿿]/.test(text) && text.length > 1) {
-      for (let n = Math.min(text.length - 1, 4); n >= 1; n--) cands.push(text.slice(0, n))
-    }
-    for (const w of cands) {
-      try {
-        const res = await fetch(`/api/dict?word=${encodeURIComponent(w)}`)
-        const data = await res.json()
-        if (res.ok && data.definition) {
-          setEinkDict({ word: w, status: 'ok', definition: data.definition })
-          return
-        }
-      } catch {
-        setEinkDict({ word: text, status: 'error' })
-        return
+    const rawCur = sentences[currentIndex] || ''
+    const cur = rawCur.startsWith(REVIEW_NOTE_PREFIX)
+      ? (parseReviewPage(rawCur)?.text ?? '')
+      : (rawCur.startsWith('data:') ? '' : rawCur)
+    let anchorOffset: number | undefined
+    if (sel && sel.rangeCount > 0 && cur) {
+      const r = sel.getRangeAt(0)
+      if (r.startContainer.nodeType === Node.TEXT_NODE) {
+        const nodeText = r.startContainer.textContent ?? ''
+        const nodePos = cur.indexOf(nodeText)
+        if (nodePos >= 0) anchorOffset = nodePos + Math.min(r.startOffset, r.endOffset)
       }
     }
-    setEinkDict({ word: text, status: 'notfound' })
+    // 清走系統原生選取藍框，避免 iOS / Android「複製／查詢」氣泡遮住微調條
+    try { sel?.removeAllRanges() } catch {}
+    dictContext.current = cur
+    initDictPicker(cur, text, anchorOffset)
+    runDictLookup(text)
   }
 
   // ── ✨ AI 上下文釋義（DeepSeek）：用該詞所在句子解釋詞義 ──
   const aiDefine = async (word: string) => {
+    if (aiAbortRef.current) aiAbortRef.current.abort()
     const key = typeof window !== 'undefined' ? (localStorage.getItem('deepseek-api-key') || '') : ''
     if (!key) {
       setAiDef({ status: 'error', text: '未設定 DeepSeek key，請到書架頁右上角「Vision OCR / 設定」貼上 DeepSeek key。' })
       return
     }
+    const ctrl = new AbortController()
+    aiAbortRef.current = ctrl
     setAiDef({ status: 'loading' })
     const ctx = dictContext.current
     const prompt = ctx
@@ -1453,6 +1638,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
       const res = await fetch('https://api.deepseek.com/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+        signal: ctrl.signal,
         body: JSON.stringify({
           model: 'deepseek-v4-flash',
           messages: [{ role: 'user', content: prompt }],
@@ -1462,6 +1648,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
         }),
       })
       const data = await res.json()
+      if (ctrl.signal.aborted) return
       if (!res.ok) {
         const msg = data?.error?.message ?? data?.message ?? res.status
         setAiDef({ status: 'error', text: `DeepSeek 錯誤：${msg}` })
@@ -1470,7 +1657,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
       const txt: string = data.choices?.[0]?.message?.content?.trim() ?? ''
       setAiDef(txt ? { status: 'ok', text: txt } : { status: 'error', text: 'AI 沒有回傳內容' })
     } catch {
-      setAiDef({ status: 'error', text: '網絡錯誤，請稍後再試' })
+      if (!ctrl.signal.aborted) setAiDef({ status: 'error', text: '網絡錯誤，請稍後再試' })
     }
   }
 
@@ -4649,7 +4836,11 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
                   className="flex items-center justify-center rounded-full text-white text-sm font-bold"
                   style={{ width: 28, height: 28, background: isEink ? '#000' : '#1a3a2a', flexShrink: 0 }}
                 >詞</span>
-                <span className="truncate" style={{ fontSize: 20, fontWeight: 700, color: isEink ? '#000' : '#1a3a2a' }}>{dictOriginalWord.current || einkDict.word}</span>
+                <span className="truncate" style={{ fontSize: 20, fontWeight: 700, color: isEink ? '#000' : '#1a3a2a' }}>
+                  {dictPicker
+                    ? dictPicker.sentence.slice(dictPicker.tokens[dictPicker.start].start, dictPicker.tokens[dictPicker.end].end).trim()
+                    : (dictOriginalWord.current || einkDict.word)}
+                </span>
               </div>
               <button
                 onClick={closeEinkDict}
@@ -4660,6 +4851,107 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
                 }}
               >關閉</button>
             </div>
+
+            {/* ── 🎯 逐字／逐詞點選微調條（點起點→點終點，或用左右加減掣逐格修剪）── */}
+            {dictPicker && dictPicker.tokens.length > 0 && (() => {
+              const canExpandLeft = findAdjacentSelectable(dictPicker.tokens, dictPicker.start, -1) >= 0
+              const canShrinkLeft = (() => {
+                const next = findAdjacentSelectable(dictPicker.tokens, dictPicker.start, 1)
+                return next >= 0 && next <= dictPicker.end
+              })()
+              const canShrinkRight = findAdjacentSelectable(dictPicker.tokens, dictPicker.end, -1) >= dictPicker.start
+              const canExpandRight = findAdjacentSelectable(dictPicker.tokens, dictPicker.end, 1) >= 0
+              const stepBtnStyle = (enabled: boolean): React.CSSProperties => isEink ? {
+                width: 26, height: 24, fontSize: 13, fontWeight: 700,
+                border: '1px solid #000', background: '#fff', color: '#000',
+                opacity: enabled ? 1 : 0.28, padding: 0,
+              } : {
+                width: 26, height: 24, fontSize: 13, fontWeight: 700,
+                border: '1px solid #DDD5C7', background: '#fff', color: '#2C261F',
+                borderRadius: 6, opacity: enabled ? 1 : 0.32,
+                cursor: enabled ? 'pointer' : 'default', padding: 0,
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+              }
+              return (
+                <div
+                  style={{
+                    marginBottom: 14,
+                    padding: '10px 11px',
+                    background: isEink ? '#fff' : '#FAF8F4',
+                    border: isEink ? '1.5px solid #000' : '1px solid #EAE3D6',
+                    borderRadius: isEink ? 0 : 12,
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                    <span style={{ fontSize: 11, fontWeight: 600, color: isEink ? '#000' : (dictPicker.phase === 'picking-end' ? '#0f766e' : '#7D7366') }}>
+                      {dictPicker.phase === 'picking-end' ? '👆 再點終點字（再點同字即查單字）' : '🎯 點選字眼微調範圍'}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1">
+                        <span style={{ fontSize: 11, color: isEink ? '#000' : '#8A7F72' }}>左</span>
+                        <button type="button" disabled={!canExpandLeft} onClick={() => adjustPickerEdge('left', 1)} aria-label="向左擴展一字" style={stepBtnStyle(canExpandLeft)}>+</button>
+                        <button type="button" disabled={!canShrinkLeft} onClick={() => adjustPickerEdge('left', -1)} aria-label="向左縮減一字" style={stepBtnStyle(canShrinkLeft)}>−</button>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <span style={{ fontSize: 11, color: isEink ? '#000' : '#8A7F72' }}>右</span>
+                        <button type="button" disabled={!canShrinkRight} onClick={() => adjustPickerEdge('right', -1)} aria-label="向右縮減一字" style={stepBtnStyle(canShrinkRight)}>−</button>
+                        <button type="button" disabled={!canExpandRight} onClick={() => adjustPickerEdge('right', 1)} aria-label="向右擴展一字" style={stepBtnStyle(canExpandRight)}>+</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 max-h-28 overflow-y-auto py-0.5">
+                    {dictPicker.tokens.map((tok, i) => {
+                      if (!tok.selectable) {
+                        const inSpan = i > dictPicker.start && i < dictPicker.end
+                        return (
+                          <span
+                            key={`${tok.start}-${i}`}
+                            style={{
+                              fontSize: 14,
+                              color: isEink ? '#000' : (inSpan ? '#1a3a2a' : '#A09587'),
+                              padding: '0 1px',
+                              userSelect: 'none',
+                            }}
+                          >
+                            {tok.text}
+                          </span>
+                        )
+                      }
+                      const selected = i >= dictPicker.start && i <= dictPicker.end
+                      const isPendingAnchor = dictPicker.phase === 'picking-end' && i === dictPicker.start
+                      return (
+                        <button
+                          key={`${tok.start}-${i}`}
+                          type="button"
+                          onClick={() => handlePickerTokenTap(i)}
+                          style={isEink ? {
+                            minWidth: 30, height: 32, padding: '0 6px',
+                            fontSize: 15, fontWeight: selected ? 700 : 500,
+                            fontFamily: textFontFamily,
+                            background: selected ? '#000' : '#fff',
+                            color: selected ? '#fff' : '#000',
+                            border: selected ? '2px solid #000' : '1px solid #888',
+                          } : {
+                            minWidth: 32, height: 34, padding: '0 7px',
+                            fontSize: 15, fontWeight: selected ? 700 : 500,
+                            fontFamily: textFontFamily,
+                            background: selected ? '#1a3a2a' : '#fff',
+                            color: selected ? '#fff' : '#2C261F',
+                            border: selected ? '1px solid #1a3a2a' : '1px solid #E5DED1',
+                            borderRadius: 8,
+                            cursor: 'pointer',
+                            boxShadow: isPendingAnchor ? '0 0 0 2.5px rgba(15, 118, 110, 0.35)' : undefined,
+                            transition: 'background-color 140ms ease, color 140ms ease, border-color 140ms ease',
+                          }}
+                        >
+                          {tok.text}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })()}
 
             {/* ── 🖼️ 參考圖片（Wikipedia / Wikimedia Commons，自動載入，點擊可放大）── */}
             <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: isEink ? '1.5px dashed #000' : '1px solid #eee' }}>
