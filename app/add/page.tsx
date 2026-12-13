@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { reviewStorage } from '../utils/storage'
-import { getSyncId, syncNow } from '../utils/autoSync'
+import { formatId, getSyncId, syncNow } from '../utils/autoSync'
 
 const SOURCE_PRESETS = ['Gemini 對話', 'Claude 對話', '閱讀靈感', '手動筆記']
 
@@ -21,6 +21,8 @@ export default function AddNotePage() {
   const [errMsg, setErrMsg] = useState('')
   const [syncState, setSyncState] = useState<'idle' | 'syncing' | 'synced' | 'local' | 'err'>('idle')
   const [isPopup, setIsPopup] = useState(false)
+  const [syncId, setSyncId] = useState('')
+  const [copiedId, setCopiedId] = useState(false)
   const autoAdded = useRef(false)
 
   const triggerCloudSync = async () => {
@@ -60,6 +62,7 @@ export default function AddNotePage() {
 
   // 讀 URL 參數：若帶 text 就自動存入並即時同步雲端
   useEffect(() => {
+    setSyncId(getSyncId())
     const p = new URLSearchParams(window.location.search)
     const t = (p.get('text') || '').trim()
     const s = (p.get('source') || 'Gemini 對話').trim()
@@ -232,10 +235,38 @@ export default function AddNotePage() {
           </div>
         </div>
 
-        {/* 快速使用小貼士 */}
-        <div className="mt-6 pt-4 border-t text-[11px] leading-relaxed space-y-1" style={{ borderColor: '#EAE2D2', color: '#8A7F6E' }}>
-          <p><strong style={{ color: '#5C5449' }}>電腦用法：</strong>喺 Gemini 網頁反白文字 → 右鍵「📝 加入 Spirit World 筆記」即自動存入並同步；或者直接將呢頁加入書籤列。</p>
-          <p><strong style={{ color: '#5C5449' }}>手機用法：</strong>喺 Gemini App 撳「複製」，打開呢頁（可加去主畫面）→ 一撳上方黑掣即刻存入同步。</p>
+        {/* 同步碼快捷複製（供 Android App / 捷徑靜音傳送使用） */}
+        <div className="mt-6 pt-4 border-t text-[11px] leading-relaxed space-y-2" style={{ borderColor: '#EAE2D2', color: '#8A7F6E' }}>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border" style={{ background: '#F7F3EA', borderColor: '#E5DEC9' }}>
+            <div>
+              <span className="font-medium" style={{ color: '#5C5449' }}>靜音傳送同步碼：</span>
+              {syncId ? (
+                <code className="font-mono font-semibold tracking-wider" style={{ color: '#2B2620' }}>{formatId(syncId)}</code>
+              ) : (
+                <span>未開啟（先返書架開「雲端同步」）</span>
+              )}
+            </div>
+            {syncId && (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(syncId)
+                    setCopiedId(true)
+                    setTimeout(() => setCopiedId(false), 1800)
+                  } catch {
+                    /* ignore */
+                  }
+                }}
+                className="px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors"
+                style={{ background: '#FFFFFF', borderColor: '#D8CEB8', color: '#2B2620' }}
+              >
+                {copiedId ? '✓ 已複製' : '複製同步碼'}
+              </button>
+            )}
+          </div>
+          <p><strong style={{ color: '#5C5449' }}>手機靜音傳送：</strong>打開 Android「傳送到筆記」App 貼上一次同步碼，之後反白文字或分享就會背景存入並出通知，唔使再跳轉過嚟。</p>
+          <p><strong style={{ color: '#5C5449' }}>後備用法：</strong>亦隨時可以直接喺 Gemini 複製文字後開呢頁撳上方黑掣存入。</p>
         </div>
       </div>
     </main>

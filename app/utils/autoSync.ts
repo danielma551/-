@@ -8,7 +8,7 @@
 // 觸發：開網站、離開閱讀、切走 App、每 2 分鐘（有改動先推）
 
 import { upload } from '@vercel/blob/client'
-import { BookData, BookCompletion, completionStorage, fontStorage, historyStorage, ReadingHistory, reviewStorage, bookReadingStorage, columnReadStorage } from './storage'
+import { BookData, BookCompletion, completionStorage, fontStorage, historyStorage, ReadingHistory, ReviewNote, reviewStorage, bookReadingStorage, columnReadStorage } from './storage'
 import { gamifyStorage } from './gamify'
 import { spiritWorldStorage, SpiritWorldState } from './spiritWorld'
 import { getAllBooksFromIDB, saveBookToIDB, deleteBookFromIDB } from './bookDB'
@@ -192,12 +192,38 @@ async function getMeta(id: string): Promise<{ blobUrl?: string; rev: number; emp
   return { blobUrl: j.blobUrl, rev: Number(j.rev || 0), empty: !!j.empty }
 }
 
+async function fetchQuickInbox(id: string): Promise<ReviewNote[]> {
+  try {
+    const r = await fetch('/api/notes/quick?id=' + id, { cache: 'no-store' })
+    if (!r.ok) return []
+    const j = await r.json()
+    return Array.isArray(j?.notes) ? (j.notes as ReviewNote[]) : []
+  } catch {
+    return []
+  }
+}
+
+async function ackQuickInbox(id: string, ids: string[]): Promise<void> {
+  if (!ids.length) return
+  try {
+    await fetch('/api/notes/quick', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, action: 'ack', ids }),
+    })
+  } catch {
+    // 稍後重試；reviewStorage.merge 會自動去重
+  }
+}
+
 async function doSync(pullOnly = false): Promise<SyncStatus> {
   const id = getSyncId()
   if (!id) { emit({ state: 'off' }); return { state: 'off' } }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) { const s: SyncStatus = { state: 'error', error: '離線中' }; emit(s); return s }
   emit({ state: 'syncing' })
   let changed = false
+  let inboxChecked = false
+  let pendingInboxIds: string[] = []
   for (let attempt = 0; attempt < 3; attempt++) {
     const meta = await getMeta(id)
     const localRev = Number(ls.get(REV_KEY) || 0)
@@ -214,9 +240,25 @@ async function doSync(pullOnly = false): Promise<SyncStatus> {
       ls.set(MANIFEST_KEY, meta.blobUrl)
       ls.set(REV_KEY, String(meta.rev))
     }
-    // 2) 推（本機有改動先推；只拉模式唔推，除非要修復）
-    const pushed = pullOnly && !repair ? 'skip' : await push(id, meta.rev, repair)
+    // 1b) 拉取靜音快速收筆記收件箱（Android App / 捷徑背景傳入）
+    if (!inboxChecked) {
+      inboxChecked = true
+      const inbox = await fetchQuickInbox(id)
+      if (inbox.length > 0) {
+        const before = reviewStorage.getAll().length
+        reviewStorage.merge(inbox)
+        if (reviewStorage.getAll().length > before) changed = true
+        pendingInboxIds = inbox.map(n => n?.id).filter((x): x is string => typeof x === 'string' && x.length > 0)
+      }
+    }
+    // 2) 推（本機有改動先推；只拉模式唔推，除非要修復或收到新快速筆記）
+    const mustPush = repair || pendingInboxIds.length > 0
+    const pushed = pullOnly && !mustPush ? 'skip' : await push(id, meta.rev, repair)
     if (pushed === 'conflict') continue          // 另一部機啱啱推咗 → 再拉再合併
+    if (pendingInboxIds.length > 0) {
+      await ackQuickInbox(id, pendingInboxIds)
+      pendingInboxIds = []
+    }
     const s: SyncStatus = { state: 'ok', at: Date.now(), changed }
     ls.set(LAST_OK_KEY, String(s.at))
     // 每 7 日清一次雲端舊檔（舊清單、被取代嘅書檔）
