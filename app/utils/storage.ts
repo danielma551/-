@@ -180,6 +180,8 @@ export interface DisplaySettings {
   animationSpeed: 'slow' | 'normal' | 'fast'  // 過場速度
   columnWidth: 'narrow' | 'medium' | 'wide'   // 閱讀欄寬
   leftHandMode: boolean        // 左手模式：左下＝下一句、左上＝上一句
+  cycleMin: number             // 每個循環最少句數（預設 13）
+  cycleMax: number             // 每個循環最多句數（預設 30；同 cycleMin 一樣即固定句數）
 }
 
 export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
@@ -195,13 +197,17 @@ export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
   animationSpeed: 'normal',
   columnWidth: 'medium',
   leftHandMode: false,
+  cycleMin: 13,
+  cycleMax: 30,
 }
 
 export const displayStorage = {
   saveSettings(settings: DisplaySettings): void {
     if (typeof window === 'undefined') return
     try {
-      localStorage.setItem(DISPLAY_STORAGE_KEY, JSON.stringify(settings))
+      const min = Math.max(1, Math.min(500, Math.round(Number(settings.cycleMin) || DEFAULT_DISPLAY_SETTINGS.cycleMin)))
+      const max = Math.max(min, Math.min(500, Math.round(Number(settings.cycleMax) || min)))
+      localStorage.setItem(DISPLAY_STORAGE_KEY, JSON.stringify({ ...settings, cycleMin: min, cycleMax: max }))
     } catch (error) {
       console.error('Error saving display settings:', error)
     }
@@ -222,6 +228,11 @@ export const displayStorage = {
         else if (saved.vibrationIntensity <= 80) merged.vibrationPattern = 'standard'
         else merged.vibrationPattern = 'strong'
       }
+      // 確保循環句數範圍有效（最少 1 句，max >= min）
+      const min = Math.max(1, Math.min(500, Math.round(Number(merged.cycleMin) || DEFAULT_DISPLAY_SETTINGS.cycleMin)))
+      const max = Math.max(min, Math.min(500, Math.round(Number(merged.cycleMax) || DEFAULT_DISPLAY_SETTINGS.cycleMax)))
+      merged.cycleMin = min
+      merged.cycleMax = max
       return merged
     } catch (error) {
       console.error('Error loading display settings:', error)

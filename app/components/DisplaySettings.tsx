@@ -36,6 +36,8 @@ export interface DisplaySettings {
   animationSpeed: 'slow' | 'normal' | 'fast'
   columnWidth: 'narrow' | 'medium' | 'wide'
   leftHandMode: boolean
+  cycleMin: number
+  cycleMax: number
 }
 
 export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
@@ -51,6 +53,8 @@ export const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
   animationSpeed: 'normal',
   columnWidth: 'medium',
   leftHandMode: false,
+  cycleMin: 13,
+  cycleMax: 30,
 }
 
 interface DisplaySettingsProps {
@@ -69,22 +73,53 @@ const PRESET_BACKGROUNDS = [
   { name: '護眼綠', color: '#c7edcc', textColor: '#1f2937' },
 ]
 
+const CYCLE_PRESETS = [
+  { label: '預設 13–30', min: 13, max: 30 },
+  { label: '短 8–15', min: 8, max: 15 },
+  { label: '固定 15', min: 15, max: 15 },
+  { label: '固定 20', min: 20, max: 20 },
+  { label: '長 25–50', min: 25, max: 50 },
+]
+
+const clampCycle = (n: number, fallback: number) =>
+  Number.isFinite(n) ? Math.max(1, Math.min(500, Math.round(n))) : fallback
+
 export default function DisplaySettings({ settings, onSave }: DisplaySettingsProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [editingSettings, setEditingSettings] = useState(settings)
+  const [cycleMode, setCycleMode] = useState<'range' | 'fixed'>(
+    (settings.cycleMin ?? 13) === (settings.cycleMax ?? 30) ? 'fixed' : 'range'
+  )
+  const [cycleMinText, setCycleMinText] = useState(String(settings.cycleMin ?? 13))
+  const [cycleMaxText, setCycleMaxText] = useState(String(settings.cycleMax ?? 30))
   const [vibrateResult, setVibrateResult] = useState<'idle' | 'ok' | 'unsupported'>('idle')
 
   useEffect(() => {
+    const min = clampCycle(settings.cycleMin ?? 13, 13)
+    const max = Math.max(min, clampCycle(settings.cycleMax ?? 30, 30))
     setEditingSettings(settings)
+    setCycleMode(min === max ? 'fixed' : 'range')
+    setCycleMinText(String(min))
+    setCycleMaxText(String(max))
   }, [settings])
 
+  const resolveCycleRange = () => {
+    const rawMin = clampCycle(parseInt(cycleMinText, 10), editingSettings.cycleMin ?? 13)
+    const rawMax = cycleMode === 'fixed' ? rawMin : clampCycle(parseInt(cycleMaxText, 10), editingSettings.cycleMax ?? 30)
+    return { cycleMin: Math.min(rawMin, rawMax), cycleMax: Math.max(rawMin, rawMax) }
+  }
+
   const handleSave = () => {
-    onSave(editingSettings)
+    const { cycleMin, cycleMax } = resolveCycleRange()
+    onSave({ ...editingSettings, cycleMin, cycleMax })
     setIsOpen(false)
   }
 
   const handleReset = () => {
     setEditingSettings(DEFAULT_DISPLAY_SETTINGS)
+    setCycleMode('range')
+    setCycleMinText(String(DEFAULT_DISPLAY_SETTINGS.cycleMin))
+    setCycleMaxText(String(DEFAULT_DISPLAY_SETTINGS.cycleMax))
   }
 
   const handlePresetClick = (preset: typeof PRESET_BACKGROUNDS[0]) => {
@@ -291,6 +326,162 @@ export default function DisplaySettings({ settings, onSave }: DisplaySettingsPro
                         className="w-full h-10 rounded border border-gray-300 cursor-pointer"
                       />
                     </div>
+                  </div>
+                </div>
+
+                {/* 閱讀循環句數 */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-sm font-medium text-gray-700">閱讀循環句數</label>
+                    <span className="text-xs font-semibold text-indigo-600 tabular-nums">
+                      {(() => {
+                        const { cycleMin, cycleMax } = resolveCycleRange()
+                        return cycleMin === cycleMax
+                          ? `固定 ${cycleMin} 句 / 循環`
+                          : `隨機 ${cycleMin}–${cycleMax} 句 / 循環`
+                      })()}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {([
+                      { key: 'range', label: '隨機範圍', desc: '每個循環隨機變化' },
+                      { key: 'fixed', label: '固定句數', desc: '每個循環一樣長' },
+                    ] as const).map(opt => (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => {
+                          setCycleMode(opt.key)
+                          const curMin = clampCycle(parseInt(cycleMinText, 10), editingSettings.cycleMin ?? 13)
+                          if (opt.key === 'fixed') {
+                            setCycleMinText(String(curMin))
+                            setCycleMaxText(String(curMin))
+                            setEditingSettings(prev => ({ ...prev, cycleMin: curMin, cycleMax: curMin }))
+                          } else {
+                            const curMax = clampCycle(parseInt(cycleMaxText, 10), editingSettings.cycleMax ?? 30)
+                            const nextMax = curMax <= curMin ? Math.min(500, curMin + 10) : curMax
+                            setCycleMinText(String(curMin))
+                            setCycleMaxText(String(nextMax))
+                            setEditingSettings(prev => ({ ...prev, cycleMin: curMin, cycleMax: nextMax }))
+                          }
+                        }}
+                        className={`flex flex-col items-center py-2 px-2 rounded-xl border-2 transition-all ${
+                          cycleMode === opt.key
+                            ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                        }`}
+                      >
+                        <span className="text-sm font-semibold">{opt.label}</span>
+                        <span className="text-xs text-gray-400 mt-0.5">{opt.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {cycleMode === 'fixed' ? (
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs text-gray-600 whitespace-nowrap">每循環句數</span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={500}
+                        value={cycleMinText}
+                        onChange={(e) => {
+                          const raw = e.target.value
+                          setCycleMinText(raw)
+                          setCycleMaxText(raw)
+                          const v = parseInt(raw, 10)
+                          if (!Number.isNaN(v)) {
+                            const c = clampCycle(v, 13)
+                            setEditingSettings(prev => ({ ...prev, cycleMin: c, cycleMax: c }))
+                          }
+                        }}
+                        onBlur={() => {
+                          const c = clampCycle(parseInt(cycleMinText, 10), 13)
+                          setCycleMinText(String(c))
+                          setCycleMaxText(String(c))
+                          setEditingSettings(prev => ({ ...prev, cycleMin: c, cycleMax: c }))
+                        }}
+                        className="w-24 px-3 py-1.5 text-sm font-semibold text-center border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 tabular-nums"
+                      />
+                      <span className="text-xs text-gray-500">句（1–500）</span>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs text-gray-600 mb-1">最少句數</label>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={500}
+                          value={cycleMinText}
+                          onChange={(e) => {
+                            const raw = e.target.value
+                            setCycleMinText(raw)
+                            const v = parseInt(raw, 10)
+                            if (!Number.isNaN(v)) {
+                              setEditingSettings(prev => ({ ...prev, cycleMin: clampCycle(v, 13) }))
+                            }
+                          }}
+                          onBlur={() => {
+                            const c = clampCycle(parseInt(cycleMinText, 10), 13)
+                            setCycleMinText(String(c))
+                            setEditingSettings(prev => ({ ...prev, cycleMin: c }))
+                          }}
+                          className="w-full px-3 py-1.5 text-sm font-semibold text-center border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-gray-600 mb-1">最多句數</label>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={500}
+                          value={cycleMaxText}
+                          onChange={(e) => {
+                            const raw = e.target.value
+                            setCycleMaxText(raw)
+                            const v = parseInt(raw, 10)
+                            if (!Number.isNaN(v)) {
+                              setEditingSettings(prev => ({ ...prev, cycleMax: clampCycle(v, 30) }))
+                            }
+                          }}
+                          onBlur={() => {
+                            const c = clampCycle(parseInt(cycleMaxText, 10), 30)
+                            setCycleMaxText(String(c))
+                            setEditingSettings(prev => ({ ...prev, cycleMax: c }))
+                          }}
+                          className="w-full px-3 py-1.5 text-sm font-semibold text-center border border-gray-300 rounded-lg focus:outline-none focus:border-indigo-500 tabular-nums"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {CYCLE_PRESETS.map(p => {
+                      const active = resolveCycleRange().cycleMin === p.min && resolveCycleRange().cycleMax === p.max
+                      return (
+                        <button
+                          key={p.label}
+                          type="button"
+                          onClick={() => {
+                            setCycleMode(p.min === p.max ? 'fixed' : 'range')
+                            setCycleMinText(String(p.min))
+                            setCycleMaxText(String(p.max))
+                            setEditingSettings(prev => ({ ...prev, cycleMin: p.min, cycleMax: p.max }))
+                          }}
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+                            active
+                              ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                              : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                          }`}
+                        >
+                          {p.label}
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
 

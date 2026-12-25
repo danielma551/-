@@ -1982,20 +1982,22 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
     }
   }, [sentencesRead, readingGoal, einkMode])
 
-  // ── 循環生成：每個循環隨機 13–30 句（用書 ID＋開始位置做種子，同一次閱讀入面固定唔變）──
+  // ── 循環生成：按顯示設定嘅句數範圍（預設 13–30 句；相同即固定句數）生成循環 ──
+  const cycleMin = Math.max(1, Math.min(500, Math.round(displaySettings.cycleMin ?? 13)))
+  const cycleMax = Math.max(cycleMin, Math.min(500, Math.round(displaySettings.cycleMax ?? 30)))
   const cycleData = useMemo(() => {
     const total = totalForProgress
     if (total <= 0) return { sizes: [1], boundaries: [0, 1], count: 1 }
 
-    const MIN = 13, MAX = 30
+    const MIN = cycleMin, MAX = cycleMax
     let seed = 2166136261
-    for (const ch of `${bookId}|${startIndex}`) { seed ^= ch.charCodeAt(0); seed = Math.imul(seed, 16777619) }
+    for (const ch of `${bookId}|${startIndex}|${MIN}-${MAX}`) { seed ^= ch.charCodeAt(0); seed = Math.imul(seed, 16777619) }
     seed = (seed >>> 0) % 2147483646 + 1
     const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
     const sizes: number[] = []
     let remaining = total
     while (remaining > 0) {
-      const sz = Math.min(MIN + Math.floor(rand() * (MAX - MIN + 1)), remaining)
+      const sz = Math.min(MIN === MAX ? MIN : MIN + Math.floor(rand() * (MAX - MIN + 1)), remaining)
       sizes.push(sz)
       remaining -= sz
     }
@@ -2005,7 +2007,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
     for (const sz of sizes) boundaries.push(boundaries[boundaries.length - 1] + sz)
 
     return { sizes, boundaries, count: sizes.length }
-  }, [totalForProgress, bookId, startIndex])
+  }, [totalForProgress, bookId, startIndex, cycleMin, cycleMax])
 
   // ── 注釋偵測：當前是文字句，且下一句是圖片（注釋圖）時 ──
   // 把注前文字 + 注後緊接的文字碎片拼合為完整句，供彈窗顯示
@@ -2329,6 +2331,11 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
   // 🖌️ 墨暈動畫狀態
   const [inkKey, setInkKey] = useState(0)
   const inkTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // 調整循環句數設定時重置記錄，避免即時誤觸發墨暈／呼吸提示
+  useEffect(() => {
+    prevCycleIdxRef.current = -1
+  }, [cycleMin, cycleMax])
 
   // 偵測循環切換，顯示提示
   useEffect(() => {
