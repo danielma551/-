@@ -1139,16 +1139,47 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentIndex, sentences, shortcuts, onReset, bookId, audioKeys, goalStage, goalReviewNote, goalReviewIdx, goalReviewSentences.length, goalReviewStatus, einkMode])
 
+  const mainRef = useRef<HTMLElement | null>(null)
+  const [selPill, setSelPill] = useState<{ text: string; anchorOffset?: number } | null>(null)
+  const hadSelectionAtDownRef = useRef(false)
+  const suppressTapUntilRef = useRef(0)
+  const selActiveRef = useRef(false)
+  const lastTouchAtRef = useRef(0)
+
+  const noteMainPointerDownCapture = (e: React.SyntheticEvent<HTMLElement>) => {
+    if (e.type === 'touchstart' || ('pointerType' in e && e.pointerType === 'touch')) {
+      lastTouchAtRef.current = Date.now()
+    }
+    const target = e.target as HTMLElement | null
+    if (target?.closest('[data-sel-pill="1"]')) return
+    const sel = window.getSelection()
+    const hasSel = selActiveRef.current || Boolean(sel && !sel.isCollapsed && sel.toString().trim().length > 0)
+    if (hasSel) {
+      hadSelectionAtDownRef.current = true
+      suppressTapUntilRef.current = Date.now() + 650
+    } else {
+      hadSelectionAtDownRef.current = false
+    }
+  }
+
+  const shouldBlockTapForSelection = () => {
+    if (longPressFired.current) return true
+    if (hadSelectionAtDownRef.current) {
+      hadSelectionAtDownRef.current = false
+      return true
+    }
+    if (Date.now() < suppressTapUntilRef.current) return true
+    const sel = window.getSelection()
+    if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) return true
+    return false
+  }
+
   // 手機/平板觸摸區點擊：右上 = 上一句、右下 = 下一句，左半 = 上一句
   // 過濾掉點按鈕、輸入框等互動元素的情況，反饋改用振動（無視覺閃光）
   const handleMainTap = (e: React.MouseEvent<HTMLElement>) => {
-    // 墨水屏長按查詞啱啱觸發咗：呢下 click 係長按嘅尾巴，唔好翻頁
-    if (longPressFired.current) return
+    if (shouldBlockTapForSelection()) return
     const target = e.target as HTMLElement
-    if (target.closest('button, input, textarea, a, [role="button"], select')) return
-    // 用戶正在選字時，不觸發翻頁
-    const sel = window.getSelection()
-    if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) return
+    if (target.closest('button, input, textarea, a, [role="button"], select, [data-sel-pill="1"]')) return
     const rect = e.currentTarget.getBoundingClientRect()
     const isRight = e.clientX - rect.left > rect.width / 2
     const relY = e.clientY - rect.top
@@ -1596,24 +1627,46 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
     runDictLookup(cands[0], cands)
   }
 
-  // ── 🔍 普通模式：選字查詞（mouseUp / touchEnd 後讀取 selection）──
-  const selectionDictLookup = async () => {
-    if (isEink) return   // 墨水屏用長按，不用 selection
-    const sel = window.getSelection()
-    const text = sel?.toString().trim() ?? ''
+  // ── 🔍 普通模式：打開選字查詞（AI 解釋 + 參考圖片 + 字典）──
+  const openLookupForText = (rawText: string, anchorOffset?: number) => {
+    const text = rawText.trim()
     // 放寬上限以免手機自動選長少少時無反應，打開後可用頂部逐字條快速修剪
     const isEnglishSel = /^[A-Za-z][A-Za-z'’\- ]*$/.test(text)
     if (!text || text.length > (isEnglishSel ? 40 : 18)) return
-    // 避免手機 touchend + 合成 mouseup 連續觸發兩次同一查詢
     const now = Date.now()
     if (lastSelQueryRef.current.word === text && now - lastSelQueryRef.current.at < 350) return
     lastSelQueryRef.current = { word: text, at: now }
+    selActiveRef.current = false
+    suppressTapUntilRef.current = now + 500
+    setSelPill(null)
     // 外刊：若選中的字有預生成的詞解，向外延伸一張解釋卡（不開字典彈窗）
     if (bookId === EXTERNAL_BOOK_ID) {
       const note = lookupGlossary(text)
-      if (note) { setGlossaryCard({ word: text.trim(), note }); return }
+      if (note) {
+        try { window.getSelection()?.removeAllRanges() } catch {}
+        setGlossaryCard({ word: text, note })
+        return
+      }
     }
     dictOpenedAt.current = now
+    const rawCur = sentences[currentIndex] || ''
+    const cur = rawCur.startsWith(REVIEW_NOTE_PREFIX)
+      ? (parseReviewPage(rawCur)?.text ?? '')
+      : (rawCur.startsWith('data:') ? '' : rawCur)
+    // 清走系統原生選取藍框，避免 iOS / Android「複製／查詢」氣泡遮住微調條
+    try { window.getSelection()?.removeAllRanges() } catch {}
+    dictContext.current = cur
+    initDictPicker(cur, text, anchorOffset)
+    runDictLookup(text)
+  }
+
+  // 桌面滑鼠拖選放手即刻查詞；觸屏裝置改由 selectionchange 顯示底部懸浮查詞膠囊，避免同系統水滴手把打架
+  const selectionDictLookup = () => {
+    if (isEink) return   // 墨水屏用長按，不用 selection
+    if (Date.now() - lastTouchAtRef.current < 800) return
+    const sel = window.getSelection()
+    const text = sel?.toString().trim() ?? ''
+    if (!text) return
     const rawCur = sentences[currentIndex] || ''
     const cur = rawCur.startsWith(REVIEW_NOTE_PREFIX)
       ? (parseReviewPage(rawCur)?.text ?? '')
@@ -1627,12 +1680,59 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
         if (nodePos >= 0) anchorOffset = nodePos + Math.min(r.startOffset, r.endOffset)
       }
     }
-    // 清走系統原生選取藍框，避免 iOS / Android「複製／查詢」氣泡遮住微調條
-    try { sel?.removeAllRanges() } catch {}
-    dictContext.current = cur
-    initDictPicker(cur, text, anchorOffset)
-    runDictLookup(text)
+    openLookupForText(text, anchorOffset)
   }
+
+  // 監聽系統原生選字（Android / iOS 長按或拖拉水滴手把）：顯示懸浮「AI 解釋 · 圖片」按鈕並防止誤觸翻頁
+  useEffect(() => {
+    if (einkMode || einkDict || goalStage !== 'idle') {
+      selActiveRef.current = false
+      setSelPill(null)
+      return
+    }
+    const onSelectionChange = () => {
+      const sel = window.getSelection()
+      const text = sel && !sel.isCollapsed ? sel.toString().trim() : ''
+      const mainEl = mainRef.current
+      const inMain = Boolean(
+        sel && mainEl && (
+          (sel.anchorNode && mainEl.contains(sel.anchorNode)) ||
+          (sel.focusNode && mainEl.contains(sel.focusNode))
+        )
+      )
+      const isEnglishSel = /^[A-Za-z][A-Za-z'’\- ]*$/.test(text)
+      if (text && inMain && text.length <= (isEnglishSel ? 40 : 18)) {
+        const rawCur = sentences[currentIndex] || ''
+        const cur = rawCur.startsWith(REVIEW_NOTE_PREFIX)
+          ? (parseReviewPage(rawCur)?.text ?? '')
+          : (rawCur.startsWith('data:') ? '' : rawCur)
+        let anchorOffset: number | undefined
+        if (sel && sel.rangeCount > 0 && cur) {
+          const r = sel.getRangeAt(0)
+          if (r.startContainer.nodeType === Node.TEXT_NODE) {
+            const nodeText = r.startContainer.textContent ?? ''
+            const nodePos = cur.indexOf(nodeText)
+            if (nodePos >= 0) anchorOffset = nodePos + Math.min(r.startOffset, r.endOffset)
+          }
+        }
+        selActiveRef.current = true
+        setSelPill(prev => (prev && prev.text === text && prev.anchorOffset === anchorOffset ? prev : { text, anchorOffset }))
+      } else {
+        if (selActiveRef.current) {
+          suppressTapUntilRef.current = Date.now() + 550
+          selActiveRef.current = false
+        }
+        setSelPill(prev => (prev ? null : prev))
+      }
+    }
+    document.addEventListener('selectionchange', onSelectionChange)
+    return () => document.removeEventListener('selectionchange', onSelectionChange)
+  }, [einkMode, einkDict, goalStage, sentences, currentIndex])
+
+  useEffect(() => {
+    selActiveRef.current = false
+    setSelPill(null)
+  }, [currentIndex])
 
   // ── ✨ AI 上下文釋義（DeepSeek）：用該詞所在句子解釋詞義 ──
   const aiDefine = async (word: string) => {
@@ -3895,6 +3995,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
       {/* 主閱讀區：整個 main 都可點，右半下一句，左半上一句 */}
       {/* eink 模式：去除 padding，讓文字佔滿整個可用高度；一般／紙本模式補償頂欄高度並微調下留白，令正文落在全螢幕視覺黃金中心（~45.5%） */}
       <main
+        ref={mainRef}
         className={`flex-1 flex items-center justify-center relative ${isEink ? '' : isLandscapePhone ? 'px-12 py-2' : 'p-4 md:p-6'}`}
         style={
           isEink
@@ -3903,6 +4004,8 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
               ? { minHeight: winH, paddingTop: 8 + landHudH }
               : { paddingBottom: 'clamp(120px, 22vh, 220px)' }
         }
+        onPointerDownCapture={noteMainPointerDownCapture}
+        onTouchStartCapture={noteMainPointerDownCapture}
         onClick={handleMainTap}
       >
 
@@ -3949,7 +4052,6 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
                     key={(displaySettings.animationStyle ?? 'rise') === 'rise' ? animKey : undefined}
                     className={sentenceInClass(false) || undefined}
                     onMouseUp={selectionDictLookup}
-                    onTouchEnd={() => setTimeout(selectionDictLookup, 40)}
                     style={{
                     '--sentence-anim-speed': `${animSpeedMs}ms`,
                     fontSize: `${displaySettings.fontSize}px`,
@@ -4005,6 +4107,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
               style={{ position: 'fixed', left: pdfOffset, top: 120, bottom: 0, width: '15%', minWidth: 90, zIndex: 20, cursor: 'pointer' }}
               onClick={(e) => {
                 e.stopPropagation()
+                if (shouldBlockTapForSelection()) return
                 if (!displaySettings.leftHandMode) { goToPrevious(); return }
                 const r = e.currentTarget.getBoundingClientRect()
                 if (e.clientY - r.top < r.height * 0.25) goToPrevious()
@@ -4025,7 +4128,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
             <div
               className="group hidden md:block"
               style={{ position: 'fixed', right: 0, top: 120, height: 'calc(50vh - 120px)', width: '15%', minWidth: 90, zIndex: 20, cursor: 'pointer' }}
-              onClick={(e) => { e.stopPropagation(); goToPrevious() }}
+              onClick={(e) => { e.stopPropagation(); if (shouldBlockTapForSelection()) return; goToPrevious() }}
               title="上一句"
             >
               <ChevronUp className="opacity-0 group-hover:opacity-100 transition-opacity duration-200" style={{ position: 'absolute', right: 36, bottom: 24, width: 26, height: 26, color: '#d3c9ae' }} />
@@ -4033,7 +4136,7 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
             <div
               className="group hidden md:block"
               style={{ position: 'fixed', right: 0, top: '50vh', bottom: 0, width: '15%', minWidth: 90, zIndex: 20, cursor: 'pointer' }}
-              onClick={(e) => { e.stopPropagation(); goToNext() }}
+              onClick={(e) => { e.stopPropagation(); if (shouldBlockTapForSelection()) return; goToNext() }}
               title="下一句"
             >
               <ChevronDown className="opacity-0 group-hover:opacity-100 transition-opacity duration-200" style={{ position: 'absolute', right: 36, top: 24, width: 26, height: 26, color: '#d3c9ae' }} />
@@ -4105,7 +4208,6 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
                     className={`leading-relaxed text-center${sentenceInClass(isEink) ? ' ' + sentenceInClass(isEink) : ''}`}
                     {...einkPressHandlers}
                     onMouseUp={!isEink ? selectionDictLookup : undefined}
-                    onTouchEnd={!isEink ? () => setTimeout(selectionDictLookup, 40) : undefined}
                     style={{
                       '--sentence-anim-speed': `${speedMs}ms`,
                       fontFamily: textFontFamily,
@@ -4215,6 +4317,77 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
           </div>
         )}
       </main>
+      {!isEink && !einkDict && selPill && (
+        <div
+          data-sel-pill="1"
+          onPointerDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          onMouseDown={(e) => { e.preventDefault(); e.stopPropagation() }}
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            position: 'fixed',
+            left: '50%',
+            bottom: isLandscapePhone ? 16 : 96,
+            transform: 'translateX(-50%)',
+            zIndex: 45,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '6px 8px 6px 14px',
+            borderRadius: 9999,
+            background: '#1a3a2a',
+            color: '#fff',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
+            maxWidth: 'calc(100vw - 32px)',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => openLookupForText(selPill.text, selPill.anchorOffset)}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#fff',
+              fontSize: 14,
+              fontWeight: 600,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              maxWidth: 'calc(100vw - 110px)',
+              padding: '2px 4px',
+            }}
+          >
+            ✨ 查「{selPill.text.length > 10 ? selPill.text.slice(0, 10) + '…' : selPill.text}」AI 解釋 · 圖片
+          </button>
+          <button
+            type="button"
+            aria-label="取消選取"
+            onClick={() => {
+              selActiveRef.current = false
+              suppressTapUntilRef.current = Date.now() + 400
+              setSelPill(null)
+              try { window.getSelection()?.removeAllRanges() } catch {}
+            }}
+            style={{
+              width: 26,
+              height: 26,
+              borderRadius: 9999,
+              border: 'none',
+              background: 'rgba(255,255,255,0.16)',
+              color: '#fff',
+              fontSize: 13,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
 
       {/* ── 紙本模式：底部 hover 狀態膠囊（Lv/XP + 今日挑戰）── */}
