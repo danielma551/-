@@ -12,6 +12,12 @@ export interface WebFont {
 
 export const WEB_FONTS: WebFont[] = [
   {
+    name: '思源黑體',
+    family: 'Noto Sans SC',
+    css: 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&display=swap',
+    desc: '清爽現代無襯線黑體，跨裝置一致（似蘋方）',
+  },
+  {
     name: '霞鶩文楷',
     family: 'LXGW WenKai',
     css: 'https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css',

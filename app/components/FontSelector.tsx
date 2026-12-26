@@ -18,6 +18,7 @@ interface FontSelectorProps {
 
 const DEFAULT_FONTS = [
   { name: '系統默認', value: 'system-ui, -apple-system, sans-serif' },
+  { name: '蘋方', value: '"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif' },
   { name: '宋體', value: 'SimSun, STSong, serif' },
   { name: '黑體', value: 'SimHei, STHeiti, sans-serif' },
   { name: '楷體', value: 'KaiTi, STKaiti, serif' },
