@@ -40,6 +40,21 @@ test('screenshot regression: title guide uses the same comma and colon pages as 
   assert.deepEqual(cards.filter(card => card.startsWith('💡 先一齊睇標題')), expected.map(part => `💡 先一齊睇標題\n\n${part}`))
   assert.ok(!cards.some(card => card.includes(text)))
 })
+test('an already imported paragraph chapter is replaced, without duplicating or altering later books', () => {
+  const text = '呢個標題有個幾巧妙嘅對比：投資者捱過咗2026年，但佢哋年初嗰啲想法，就未必經得起現實考驗。'
+  const old = { ...book, sentences: ['existing', `💡 先一齊睇標題\n\n${text}`, 'later'], currentIndex: 2,
+    chapters: [...book.chapters, { title: '舊版', startIndex: 1, externalArticleId: meta.id, externalRevision: 'cards-v3' }, { title: '後來章節', startIndex: 2 }] }
+  const revised = { ...article, revision: 'cards-v4', extras: [{ heading: '先一齊睇標題', text, position: 'before' }] }
+  const result = mergeDailyReading(old, revised)
+  assert.equal(result.book.chapters.length, 3)
+  assert.equal(result.book.chapters[1].externalRevision, 'cards-v4')
+  assert.equal(result.book.sentences[0], 'existing')
+  assert.equal(result.book.sentences.at(-1), 'later')
+  assert.equal(result.book.sentences[result.book.currentIndex], 'later')
+  assert.ok(!result.book.sentences.some(card => card.includes(text)))
+  assert.equal(old.sentences[1], `💡 先一齊睇標題\n\n${text}`)
+  assert.equal(mergeDailyReading(result.book, revised).changed, false)
+})
 test('all commentary types split into short pages and preserve trailing text', () => {
   const text = '第一小句，第二小句；第三小句。\n\n尾句未有標點'
   const expected = ['第一小句，', '第二小句；', '第三小句。', '尾句未有標點']
