@@ -4,7 +4,7 @@
 import { BookData } from './storage'
 import { getAllBooksFromIDB, saveBookToIDB } from './bookDB'
 import { loadDailyManifest, loadDailyArticle, mergeDailyReading, readingDate } from './dailyReading'
-import { fetchRecentReading } from './recentReading'
+import { fetchRecentReading, rewriteRecentSource, savedRecentSource } from './recentReading'
 import { canonicalNewsUrl } from './recentNews'
 
 export const EXTERNAL_BOOK_ID = 'external-reading'
@@ -194,6 +194,33 @@ export function syncPublishedReadings(date?: string): Promise<{ book: BookData; 
     const chapter = book.chapters?.find(item => item.externalArticleId === selected.id)
     if (!chapter) throw new Error('文章未能加入閱讀器，請重試')
     return { book, startIndex: chapter.startIndex, date: selected.date, changed }
+  })
+  publishedQueue = operation.catch(() => undefined)
+  return operation
+}
+
+// Rewrite an existing issue in place. No fetching of another story, no duplicate chapter.
+export function rewriteRecentReading(articleId: string, apiKey: string, onStage: (stage: string) => void): Promise<{ book: BookData; startIndex: number }> {
+  const operation = publishedQueue.then(async () => {
+    const original = (await getAllBooksFromIDB()).find(book => book.id === EXTERNAL_BOOK_ID)
+    if (!original) throw new Error('未找到外刊書本，未改動任何內容。')
+    const source = savedRecentSource(original, articleId)
+    const article = await rewriteRecentSource(source, apiKey, onStage)
+    article.notice = '公開RSS摘要陪讀（非全文），沿用收入時儲存的原句與來源日期，未重新核實新聞；只重寫中文翻譯與講解。AI整理未經人工核閱。'
+    const fresh = (await getAllBooksFromIDB()).find(book => book.id === EXTERNAL_BOOK_ID)
+    if (!fresh) throw new Error('書本已變動，未儲存重寫內容。')
+    const currentSource = savedRecentSource(fresh, articleId)
+    if (currentSource.url !== source.url || currentSource.publishedAt !== source.publishedAt || currentSource.source !== source.source ||
+      JSON.stringify(currentSource.authors) !== JSON.stringify(source.authors) || JSON.stringify(currentSource.sentences) !== JSON.stringify(source.sentences)) {
+      throw new Error('原文版本已改，未覆蓋文章；請重試。')
+    }
+    const merged = mergeDailyReading(fresh, article)
+    if (merged.changed) {
+      onStage('正在更新同一篇陪讀，保留其他章節…')
+      await saveBookToIDB({ ...merged.book, lastReadDate: Date.now() })
+      saveGlossary(article.glossary)
+    }
+    return { book: merged.book, startIndex: merged.startIndex }
   })
   publishedQueue = operation.catch(() => undefined)
   return operation

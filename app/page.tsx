@@ -36,7 +36,7 @@ import { parseEpubClientSide } from './utils/epubParser'
 import { addTrack, addYouTubeTrack, listTracks, deleteTrack, MusicTrack } from './utils/musicDB'
 import CharacterGraph from './components/CharacterGraph'
 import NotesPanel from './components/NotesPanel'
-import { EXTERNAL_BOOK_ID, syncPublishedReadings, addRecentReading } from './utils/externalReading'
+import { EXTERNAL_BOOK_ID, syncPublishedReadings, addRecentReading, rewriteRecentReading } from './utils/externalReading'
 import { dailyFolderContents, loadDailyManifest, readingDate, type DailyReadingMeta } from './utils/dailyReading'
 import { openReviewBook } from './utils/reviewBook'
 import { deleteBookAudio } from './utils/bookAudioDB'
@@ -618,7 +618,7 @@ export default function Home() {
     }
   }
 
-  const handleAddRecent = async () => {
+  const handleAddRecent = async (rewriteId?: string) => {
     if (addingRecent.current || extStatus === 'loading') return
     const key = deepseekKey || localStorage.getItem('deepseek-api-key') || ''
     if (!key.trim()) {
@@ -632,11 +632,13 @@ export default function Home() {
     try {
       setRecentMessage('正在同步書架，避免重複新增…')
       const status = await syncNow({ pullOnly: true })
-      if (status.state === 'error') throw new Error('雲端同步暫時失敗，為免覆蓋書架，今次未新增文章。')
-      const result = await addRecentReading(key, dailyEntries.map(entry => entry.url), setRecentMessage)
+      if (status.state === 'error') throw new Error('雲端同步暫時失敗，為免覆蓋書架，今次未改動文章。')
+      const result = rewriteId
+        ? await rewriteRecentReading(rewriteId, key, setRecentMessage)
+        : await addRecentReading(key, dailyEntries.map(entry => entry.url), setRecentMessage)
       await getAllBooksFromIDB().then(setSavedBooks)
       scheduleSync(800)
-      setRecentMessage('已收入書架；沿用原有同步及逐句閱讀。')
+      setRecentMessage(rewriteId ? '已更新同一篇文章的自然陪讀，英文原句保留，其他章節不變。' : '已收入書架；沿用原有同步及逐句閱讀。')
       openDailyInReader(result.book, result.startIndex)
     } catch (error) {
       setRecentError(true)
@@ -1295,9 +1297,9 @@ export default function Home() {
               <div className="mb-5 rounded-2xl border border-teal-200 bg-teal-50 p-4">
                 <button type="button" onClick={() => void handleAddRecent()} disabled={recentBusy || extStatus === 'loading'}
                   className="rounded-xl bg-teal-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-50">
-                  {recentBusy ? '正在新增…' : '＋ 新增近期文章'}
+                  {recentBusy ? '正在整理陪讀…' : '＋ 新增近期文章'}
                 </button>
-                <p className="mt-2 text-xs leading-6 text-teal-900">一按即選未讀新文：48小時內優先，最遠7日。公開標題及摘要陪讀（非全文），用已設定的DeepSeek整理，會產生API用量，收入原有同步書架。</p>
+                <p className="mt-2 text-xs leading-6 text-teal-900">一按即選未讀新文：48小時內優先，最遠7日。公開標題及摘要陪讀（非全文），按「2026年股市」的自然講法展開意思、用字、句式與脈絡，附練習。用已設定的DeepSeek整理，會產生API用量。</p>
                 {recentMessage && <p role={recentError ? 'alert' : 'status'} aria-live="polite" className={`mt-2 text-sm leading-6 ${recentError ? 'text-red-800' : 'text-teal-900'}`}>{recentMessage}</p>}
                 {recentError && !deepseekKey && <button type="button" className="mt-2 text-sm font-medium text-teal-900 underline" onClick={() => { setVisionKeyInput(visionApiKey); setDeepseekKeyInput(deepseekKey); setShowVisionSettings(true) }}>打開AI設定</button>}
               </div>
@@ -1327,6 +1329,9 @@ export default function Home() {
                         }}>{newer ? '更新並閱讀' : saved ? '逐句閱讀' : (extStatus === 'loading' ? '正在收入…' : '收入書架並閱讀')}</button>
                       {row.entry && <a className="text-teal-800 hover:underline" href={`/daily-reading?date=${row.date}`}>查看全文</a>}
                       {!row.entry && row.sourceUrl && <a className="text-teal-800 hover:underline" href={row.sourceUrl} target="_blank" rel="noopener noreferrer">原文連結</a>}
+                      {saved && chapter?.externalArticleId && row.coverage === 'public-rss-summary' && <button type="button" disabled={recentBusy || extStatus === 'loading'}
+                        title="原文不變，只重寫中文陪讀；會使用已設定的DeepSeek並產生API用量"
+                        className="text-teal-800 underline disabled:opacity-50" onClick={() => void handleAddRecent(chapter.externalArticleId)}>以陪讀風格重寫</button>}
                     </div>
                   </li>
                 })}

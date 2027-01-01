@@ -7,6 +7,8 @@
 //   - 書籍的格式定義（BookData）與 ID 產生方法
 //   - 每日閱讀記錄（用於 30 天趨勢圖）
 
+import type { RecentNewsSource } from './recentNews'
+
 export interface ChapterMark {
   title: string
   startIndex: number
@@ -17,6 +19,7 @@ export interface ChapterMark {
   externalPublishedDate?: string
   externalSource?: string
   externalCoverage?: 'public-rss-summary'
+  externalReadingSource?: RecentNewsSource // 原始短引文，供原文不變的陪讀重寫
 }
 
 export interface BookData {

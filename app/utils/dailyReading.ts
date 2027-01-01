@@ -21,6 +21,7 @@ export interface DailyReadingArticle extends DailyReadingMeta {
   sections: { heading: string; en: string; zh?: string; explanation: string }[]
   extras: { heading: string; text: string; position: 'before' | 'after' }[]
   glossary: { word: string; note: string }[]
+  readingSource?: import('./recentNews').RecentNewsSource
 }
 export interface DailyReadingManifest { schemaVersion: 1; articles: DailyReadingMeta[] }
 
@@ -140,7 +141,8 @@ export function mergeDailyReading(book: BookData, article: DailyReadingArticle):
   const chapter: ChapterMark = { title: `${article.date} ${article.titleZh}`, startIndex,
     externalArticleId: article.id, externalRevision: article.revision,
     externalSourceUrl: article.url, externalPublishedDate: article.publishedDate,
-    externalSource: article.source, ...(article.coverage ? { externalCoverage: article.coverage } : {}) }
+    externalSource: article.source, ...(article.coverage ? { externalCoverage: article.coverage } : {}),
+    ...(article.readingSource ? { externalReadingSource: article.readingSource } : {}) }
   if (chapterIndex < 0) chapters.push(chapter)
   else {
     chapters[chapterIndex] = chapter
