@@ -66,6 +66,10 @@ export function dailyReadingResumeIndex(book: BookData, startIndex: number, rest
 export function readingDate(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 }
+// 允許預先顯示聽日攞到嘅文章（每日自動導入會早一日準備）
+export function readingDateAhead(days = 1): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + days * 86400000))
+}
 export function validateManifest(value: unknown): DailyReadingManifest {
   const data = value as DailyReadingManifest
   if (data?.schemaVersion !== 1 || !Array.isArray(data.articles)) throw new Error('每日文章目錄格式不正確')

@@ -37,7 +37,7 @@ import { addTrack, addYouTubeTrack, listTracks, deleteTrack, MusicTrack } from '
 import CharacterGraph from './components/CharacterGraph'
 import NotesPanel from './components/NotesPanel'
 import { EXTERNAL_BOOK_ID, syncPublishedReadings, addRecentReading, rewriteRecentReading } from './utils/externalReading'
-import { dailyFolderContents, dailyReadingResumeIndex, loadDailyManifest, readingDate, type DailyReadingMeta } from './utils/dailyReading'
+import { dailyFolderContents, dailyReadingResumeIndex, loadDailyManifest, readingDate, readingDateAhead, type DailyReadingMeta } from './utils/dailyReading'
 import { openReviewBook } from './utils/reviewBook'
 import { deleteBookAudio } from './utils/bookAudioDB'
 import { deleteBookPdf } from './utils/bookAttachDB'
@@ -334,7 +334,7 @@ export default function Home() {
     setCatalogState('loading')
     loadDailyManifest(controller.signal).then(manifest => {
       if (controller.signal.aborted) return
-      const today = readingDate()
+      const today = readingDateAhead(1)
       setDailyEntries(manifest.articles.filter(article => article.date <= today))
       setCatalogState('ready')
     }).catch(() => { if (!controller.signal.aborted) setCatalogState('error') })

@@ -3,7 +3,7 @@
 import { useEffect, useState, Fragment } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Download, ExternalLink, BookOpen } from 'lucide-react'
-import { loadDailyManifest, loadDailyArticle, DailyReadingMeta, DailyReadingArticle, readingDate } from '../utils/dailyReading'
+import { loadDailyManifest, loadDailyArticle, DailyReadingMeta, DailyReadingArticle, readingDate, readingDateAhead } from '../utils/dailyReading'
 
 function Inline({ text }: { text: string }) {
   return <>{text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, index) =>
@@ -26,7 +26,7 @@ export default function DailyReadingPage() {
     setLoading(true)
     setError('')
     loadDailyManifest(controller.signal).then(manifest => {
-      const available = manifest.articles.filter(item => item.date <= readingDate())
+      const available = manifest.articles.filter(item => item.date <= readingDateAhead(1))
       setEntries(available)
       const requested = new URLSearchParams(window.location.search).get('date')
       setDate(available.find(item => item.date === requested)?.date || available[0]?.date || '')
