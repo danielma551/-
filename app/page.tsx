@@ -620,6 +620,15 @@ export default function Home() {
 
   const handleAddRecent = async (rewriteId?: string) => {
     if (addingRecent.current || extStatus === 'loading') return
+    // 優先用「每日外刊」嘅全文精讀；已加入晒先用 RSS 摘要
+    if (!rewriteId) {
+      const savedDailyIds = new Set((externalBook?.chapters || []).map(ch => ch.externalArticleId).filter(Boolean))
+      const nextDaily = dailyEntries.find(entry => !savedDailyIds.has(entry.id))
+      if (nextDaily) {
+        await handleDailyExternal(nextDaily.date)
+        return
+      }
+    }
     const key = deepseekKey || localStorage.getItem('deepseek-api-key') || ''
     if (!key.trim()) {
       setRecentError(true)
@@ -1300,9 +1309,9 @@ export default function Home() {
               <div className="mb-5 rounded-2xl border border-teal-200 bg-teal-50 p-4">
                 <button type="button" onClick={() => void handleAddRecent()} disabled={recentBusy || extStatus === 'loading'}
                   className="rounded-xl bg-teal-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-50">
-                  {recentBusy ? '正在整理陪讀…' : '＋ 新增近期摘要'}
+                  {recentBusy ? '正在整理陪讀…' : '＋ 新增近期文章'}
                 </button>
-                <p className="mt-2 text-xs leading-6 text-teal-900">呢個按鈕只讀公開RSS標題及摘要，英文原文最多80詞，唔係10–15句報道精讀。48小時內優先，最遠7日。按自然陪讀方式講解，附練習；用已設定的DeepSeek，會產生API用量。要讀較長報道，請選下方每日已整理文章；來源不足時不會由AI補作原文。</p>
+                <p className="mt-2 text-xs leading-6 text-teal-900">會優先加入下方「每日外刊」嘅全文精讀（較長、逐句陪讀）；如果全文已經加入晒，先會用公開RSS摘要（最多80詞、較短）。48小時內優先，最遠7日。用已設定嘅DeepSeek會產生API用量；來源不足時不會由AI補作原文。</p>
                 {recentMessage && <p role={recentError ? 'alert' : 'status'} aria-live="polite" className={`mt-2 text-sm leading-6 ${recentError ? 'text-red-800' : 'text-teal-900'}`}>{recentMessage}</p>}
                 {recentError && !deepseekKey && <button type="button" className="mt-2 text-sm font-medium text-teal-900 underline" onClick={() => { setVisionKeyInput(visionApiKey); setDeepseekKeyInput(deepseekKey); setShowVisionSettings(true) }}>打開AI設定</button>}
               </div>
