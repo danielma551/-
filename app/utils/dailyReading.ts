@@ -49,6 +49,20 @@ export function dailyFolderContents(entries: DailyReadingMeta[], book?: BookData
   return rows.sort((a, b) => b.date.localeCompare(a.date))
 }
 
+// Continue inside the selected chapter, not from its heading and not from another issue.
+// Uses the existing synced book progress; explicit restart is a separate user action.
+export function dailyReadingResumeIndex(book: BookData, startIndex: number, restart = false): number {
+  if (!Number.isInteger(startIndex) || startIndex < 0 || startIndex >= book.sentences.length) {
+    throw new Error('章節已更新，請重新整理資料夾再試。')
+  }
+  if (restart) return startIndex
+  const chapters = book.chapters || []
+  const chapterIndex = chapters.findIndex(chapter => chapter.startIndex === startIndex)
+  const endIndex = chapterIndex >= 0 ? chapters[chapterIndex + 1]?.startIndex ?? book.sentences.length : book.sentences.length
+  return Number.isInteger(book.currentIndex) && book.currentIndex >= startIndex && book.currentIndex < endIndex
+    ? book.currentIndex : startIndex
+}
+
 export function readingDate(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 }

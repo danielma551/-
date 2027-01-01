@@ -13,6 +13,34 @@ const meta = { id: 'daily-2027-01-01', date: '2027-01-01', title: 'A reading exa
 const article = { ...meta, sections: [{ heading: '第一句', en: 'A short example.', explanation: '自然講解。' }], extras: [], glossary: [] }
 const book = { id: 'external-reading', title: '外刊', sentences: ['existing'], chapters: [{ title: 'old', startIndex: 0 }], currentIndex: 0, uploadDate: 1, lastReadDate: 1 }
 
+test('reopening the selected daily chapter continues from saved book progress', () => {
+  const reading = { ...book, sentences: Array.from({ length: 20 }, (_, index) => `Sentence ${index}`),
+    chapters: [{ title: 'Older', startIndex: 0 }, { title: 'Selected', startIndex: 4 }, { title: 'Later', startIndex: 12 }], currentIndex: 8 }
+  assert.equal(exports.dailyReadingResumeIndex(reading, 4), 8)
+  assert.equal(exports.dailyReadingResumeIndex(reading, 4, true), 4)
+  assert.equal(exports.dailyReadingResumeIndex(reading, 12), 12)
+  assert.equal(exports.dailyReadingResumeIndex({ ...reading, currentIndex: 12 }, 4), 4)
+  assert.equal(exports.dailyReadingResumeIndex({ ...reading, currentIndex: NaN }, 4), 4)
+  assert.equal(exports.dailyReadingResumeIndex({ ...reading, currentIndex: 999 }, 4), 4)
+  assert.equal(reading.currentIndex, 8)
+})
+test('legacy external books and updated chapters preserve valid resume positions', () => {
+  const legacy = { ...book, sentences: ['One', 'Two', 'Three'], chapters: [], currentIndex: 2 }
+  assert.equal(exports.dailyReadingResumeIndex(legacy, 0), 2)
+  const initial = mergeDailyReading(book, article).book
+  const reading = { ...initial, currentIndex: initial.chapters[1].startIndex + 2 }
+  const updated = mergeDailyReading(reading, { ...article, revision: 'updated' }).book
+  assert.equal(exports.dailyReadingResumeIndex(updated, updated.chapters[1].startIndex), updated.currentIndex)
+  for (const invalid of [-1, 999, 0.5]) assert.throws(() => exports.dailyReadingResumeIndex(legacy, invalid), /章節已更新/)
+})
+test('daily UI uses resume logic and separates restarting from reading, and labels RSS as short summaries', async () => {
+  const page = await readFile(new URL('../app/page.tsx', import.meta.url), 'utf8')
+  assert.match(page, /index: dailyReadingResumeIndex\(book, startIndex, restart\)/)
+  assert.match(page, /handleOpenDailyChapter\(row\.startIndex, chapter\?\.externalArticleId\)/)
+  assert.match(page, /由頭閱讀/)
+  assert.match(page, /新增近期摘要/)
+  assert.match(page, /最多80詞/)
+})
 test('translation line becomes the right column on the sentence page', () => {
   const parsed = parseReading('# Reading\n## Title\n**A title**\n### One\n> Example sentence.\n\n**譯**：示例句子。\n\nExplanation.\n')
   assert.equal(parsed.sections[0].zh, '示例句子。')

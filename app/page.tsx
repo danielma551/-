@@ -37,7 +37,7 @@ import { addTrack, addYouTubeTrack, listTracks, deleteTrack, MusicTrack } from '
 import CharacterGraph from './components/CharacterGraph'
 import NotesPanel from './components/NotesPanel'
 import { EXTERNAL_BOOK_ID, syncPublishedReadings, addRecentReading, rewriteRecentReading } from './utils/externalReading'
-import { dailyFolderContents, loadDailyManifest, readingDate, type DailyReadingMeta } from './utils/dailyReading'
+import { dailyFolderContents, dailyReadingResumeIndex, loadDailyManifest, readingDate, type DailyReadingMeta } from './utils/dailyReading'
 import { openReviewBook } from './utils/reviewBook'
 import { deleteBookAudio } from './utils/bookAudioDB'
 import { deleteBookPdf } from './utils/bookAttachDB'
@@ -650,26 +650,29 @@ export default function Home() {
   }
 
   // 每日外刊沿用書本入口：先同步、再揀今日目標，最後以網站的逐句閱讀器及顯示設定開啟。
-  const openDailyInReader = (book: BookData, startIndex: number) => {
+  const openDailyInReader = (book: BookData, startIndex: number, restart = false) => {
     setPendingBook({
       sentences: book.sentences,
       title: book.title,
       id: book.id,
-      index: startIndex,
+      index: dailyReadingResumeIndex(book, startIndex, restart),
       chapters: book.chapters,
     })
     setShowGoalModal(true)
   }
 
-  const handleOpenDailyChapter = async (startIndex: number) => {
-    if (!externalBook) return
-    await waitForSync()
-    const fresh = (await getBookFromIDB(EXTERNAL_BOOK_ID)) || externalBook
-    if (!fresh.sentences[startIndex]) {
-      alert('章節已更新，請重新整理資料夾再試。')
-      return
+  const handleOpenDailyChapter = async (startIndex: number, articleId?: string, restart = false) => {
+    if (!externalBook || recentBusy || extStatus === 'loading') return
+    try {
+      await waitForSync()
+      const fresh = (await getBookFromIDB(EXTERNAL_BOOK_ID)) || externalBook
+      // Sync or a rewritten earlier chapter may have shifted all later offsets.
+      const chapter = articleId ? fresh.chapters?.find(item => item.externalArticleId === articleId) : undefined
+      if (articleId && !chapter) throw new Error('章節已更新，請重新整理資料夾再試。')
+      openDailyInReader(fresh, chapter?.startIndex ?? startIndex, restart)
+    } catch (error) {
+      alert(error instanceof Error ? error.message : '未能讀取已儲存的閱讀位置，請重試。')
     }
-    openDailyInReader(fresh, startIndex)
   }
 
   const openedDailyLink = useRef(false)
@@ -1297,9 +1300,9 @@ export default function Home() {
               <div className="mb-5 rounded-2xl border border-teal-200 bg-teal-50 p-4">
                 <button type="button" onClick={() => void handleAddRecent()} disabled={recentBusy || extStatus === 'loading'}
                   className="rounded-xl bg-teal-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-50">
-                  {recentBusy ? '正在整理陪讀…' : '＋ 新增近期文章'}
+                  {recentBusy ? '正在整理陪讀…' : '＋ 新增近期摘要'}
                 </button>
-                <p className="mt-2 text-xs leading-6 text-teal-900">一按即選未讀新文：48小時內優先，最遠7日。公開標題及摘要陪讀（非全文），按「2026年股市」的自然講法展開意思、用字、句式與脈絡，附練習。用已設定的DeepSeek整理，會產生API用量。</p>
+                <p className="mt-2 text-xs leading-6 text-teal-900">呢個按鈕只讀公開RSS標題及摘要，英文原文最多80詞，唔係10–15句報道精讀。48小時內優先，最遠7日。按自然陪讀方式講解，附練習；用已設定的DeepSeek，會產生API用量。要讀較長報道，請選下方每日已整理文章；來源不足時不會由AI補作原文。</p>
                 {recentMessage && <p role={recentError ? 'alert' : 'status'} aria-live="polite" className={`mt-2 text-sm leading-6 ${recentError ? 'text-red-800' : 'text-teal-900'}`}>{recentMessage}</p>}
                 {recentError && !deepseekKey && <button type="button" className="mt-2 text-sm font-medium text-teal-900 underline" onClick={() => { setVisionKeyInput(visionApiKey); setDeepseekKeyInput(deepseekKey); setShowVisionSettings(true) }}>打開AI設定</button>}
               </div>
@@ -1324,9 +1327,11 @@ export default function Home() {
                       <button type="button" disabled={extStatus === 'loading' || recentBusy} className="rounded-lg bg-teal-800 px-4 py-2 text-white hover:bg-teal-900 disabled:opacity-50"
                         onClick={() => {
                           if (newer && row.entry) void handleDailyExternal(row.entry.date)
-                          else if (saved && row.startIndex !== undefined) void handleOpenDailyChapter(row.startIndex)
+                          else if (saved && row.startIndex !== undefined) void handleOpenDailyChapter(row.startIndex, chapter?.externalArticleId)
                           else if (row.entry) void handleDailyExternal(row.entry.date)
-                        }}>{newer ? '更新並閱讀' : saved ? '逐句閱讀' : (extStatus === 'loading' ? '正在收入…' : '收入書架並閱讀')}</button>
+                        }}>{newer ? '更新並續讀' : saved ? '繼續逐句閱讀' : (extStatus === 'loading' ? '正在收入…' : '收入書架並閱讀')}</button>
+                      {saved && row.startIndex !== undefined && <button type="button" disabled={recentBusy || extStatus === 'loading'}
+                        className="text-stone-600 underline disabled:opacity-50" onClick={() => void handleOpenDailyChapter(row.startIndex!, chapter?.externalArticleId, true)}>由頭閱讀</button>}
                       {row.entry && <a className="text-teal-800 hover:underline" href={`/daily-reading?date=${row.date}`}>查看全文</a>}
                       {!row.entry && row.sourceUrl && <a className="text-teal-800 hover:underline" href={row.sourceUrl} target="_blank" rel="noopener noreferrer">原文連結</a>}
                       {saved && chapter?.externalArticleId && row.coverage === 'public-rss-summary' && <button type="button" disabled={recentBusy || extStatus === 'loading'}
