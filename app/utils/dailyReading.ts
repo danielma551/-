@@ -100,7 +100,8 @@ export function splitDailyCommentary(text: string): string[] {
 }
 export function dailyReadingCards(article: DailyReadingArticle): string[] {
   const commentary = (heading: string, text: string) =>
-    splitDailyCommentary(text).map(chunk => `💡 ${heading}\n\n${chunk}`)
+    // Show the section heading once; subsequent short-clause pages are body only.
+    splitDailyCommentary(text).map((chunk, index) => index === 0 ? `💡 ${heading}\n\n${chunk}` : chunk)
   const cards = [
     `📰 ${article.date}｜${article.title}\n${article.titleZh}`,
     `💡 ${article.source}｜${article.publishedDate}\n${article.authors.join('、')}\n${article.url}`,

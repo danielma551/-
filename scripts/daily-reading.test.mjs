@@ -32,12 +32,23 @@ test('each sentence gets its own page and explanation follows on a separate card
   assert.equal(cards[first + 2], 'Another sentence.')
 })
 
+test('subtitle heading appears on the first explanation page only, never on later short clauses', () => {
+  const heading = '副標題 · 先給你一個數字，再把它收回'
+  const explanation = '先睇結果。再睇背景。市場正越嚟越懷疑AI投資故事。'
+  const cards = dailyReadingCards({ ...article, sections: [{ ...article.sections[0], heading, explanation }] })
+  const start = cards.indexOf('A short example.')
+  assert.deepEqual(cards.slice(start + 1, start + 4), [`💡 ${heading}\n\n先睇結果。`, '再睇背景。', '市場正越嚟越懷疑AI投資故事。'])
+  assert.equal(cards.filter(card => card.includes(heading)).length, 1)
+})
 test('screenshot regression: title guide uses the same comma and colon pages as regular books', () => {
   const text = '呢個標題有個幾巧妙嘅對比：投資者捱過咗2026年，但佢哋年初嗰啲想法，就未必經得起現實考驗。'
   const expected = ['呢個標題有個幾巧妙嘅對比：', '投資者捱過咗2026年，', '但佢哋年初嗰啲想法，', '就未必經得起現實考驗。']
   assert.deepEqual(exports.splitDailyCommentary(text), expected)
   const cards = dailyReadingCards({ ...article, extras: [{ heading: '先一齊睇標題', text, position: 'before' }] })
-  assert.deepEqual(cards.filter(card => card.startsWith('💡 先一齊睇標題')), expected.map(part => `💡 先一齊睇標題\n\n${part}`))
+  const start = cards.indexOf(`💡 先一齊睇標題\n\n${expected[0]}`)
+  assert.ok(start >= 0)
+  assert.deepEqual(cards.slice(start, start + expected.length), [`💡 先一齊睇標題\n\n${expected[0]}`, ...expected.slice(1)])
+  assert.equal(cards.filter(card => card.startsWith('💡 先一齊睇標題')).length, 1)
   assert.ok(!cards.some(card => card.includes(text)))
 })
 test('an already imported paragraph chapter is replaced, without duplicating or altering later books', () => {
@@ -63,7 +74,10 @@ test('all commentary types split into short pages and preserve trailing text', (
     sections: [{ ...article.sections[0], explanation: text }],
     extras: [{ heading: '總結', text, position: 'after' }] })
   for (const heading of ['來源提示', '第一句', '總結']) {
-    assert.deepEqual(cards.filter(card => card.startsWith(`💡 ${heading}\n`)), expected.map(part => `💡 ${heading}\n\n${part}`))
+    const start = cards.indexOf(`💡 ${heading}\n\n${expected[0]}`)
+    assert.ok(start >= 0)
+    assert.deepEqual(cards.slice(start, start + expected.length), [`💡 ${heading}\n\n${expected[0]}`, ...expected.slice(1)])
+    assert.equal(cards.filter(card => card.startsWith(`💡 ${heading}\n`)).length, 1)
   }
 })
 test('commentary preserves abbreviations, decimals, quotes and English sentence boundaries', () => {
@@ -76,8 +90,12 @@ test('real imported article never bundles a multi-clause guide or explanation on
   const actual = JSON.parse(await readFile(new URL('../public/daily-reading/2027-01-01.json', import.meta.url), 'utf8'))
   const cards = dailyReadingCards(actual)
   for (const item of [...actual.extras, ...actual.sections.map(section => ({ heading: section.heading, text: section.explanation }))]) {
-    const expected = exports.splitDailyCommentary(item.text).map(part => `💡 ${item.heading}\n\n${part}`)
-    assert.deepEqual(cards.filter(card => card.startsWith(`💡 ${item.heading}\n\n`)), expected)
+    const parts = exports.splitDailyCommentary(item.text)
+    const expected = parts.map((part, index) => index === 0 ? `💡 ${item.heading}\n\n${part}` : part)
+    const start = cards.indexOf(expected[0])
+    assert.ok(start >= 0)
+    assert.deepEqual(cards.slice(start, start + expected.length), expected)
+    assert.equal(cards.filter(card => card.startsWith(`💡 ${item.heading}\n\n`)).length, 1)
   }
   assert.equal(cards.filter(card => card.includes('投資者捱過咗2026年，')).length, 1)
   for (const section of actual.sections) assert.ok(cards.includes(`${section.en}\n\n${section.zh}`))
