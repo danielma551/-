@@ -63,7 +63,7 @@ export async function importReading(options) {
   if (!validDate(options.date) || !validDate(options.published)) throw new Error('Use valid YYYY-MM-DD reading and publication dates')
   if (!options.md || !options.source || !options.authors || !options.url) throw new Error('Missing --md, --source, --authors or --url')
   const url = new URL(options.url)
-  if (url.protocol !== 'https:' || !/^(www\.)?(nytimes\.com|wsj\.com)$/.test(url.hostname)) throw new Error('Use the original NYT or WSJ HTTPS article URL')
+  if (url.protocol !== 'https:' || !/^(www\.)?(nytimes\.com|wsj\.com|theconversation\.com|propublica\.org)$/.test(url.hostname)) throw new Error('Use the original NYT, WSJ, The Conversation or ProPublica HTTPS article URL')
   const verification = options.verification || 'unverified'
   if (!['verified', 'unverified'].includes(verification)) throw new Error('Invalid verification status')
   const markdown = await readFile(path.resolve(options.md), 'utf8')
