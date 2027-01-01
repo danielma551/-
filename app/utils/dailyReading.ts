@@ -17,7 +17,7 @@ export interface DailyReadingMeta {
   revision: string
 }
 export interface DailyReadingArticle extends DailyReadingMeta {
-  sections: { heading: string; en: string; explanation: string }[]
+  sections: { heading: string; en: string; zh?: string; explanation: string }[]
   extras: { heading: string; text: string; position: 'before' | 'after' }[]
   glossary: { word: string; note: string }[]
 }
@@ -90,9 +90,11 @@ export function dailyReadingCards(article: DailyReadingArticle): string[] {
     ' ',
   ]
   for (const extra of article.extras.filter(item => item.position === 'before')) cards.push(`💡 ${extra.heading}\n\n${plain(extra.text)}`, ' ')
-  // One page = one English sentence; the next page is its explanation. Never bundle both.
+  // Match the site's external-reading layout: one page = English sentence left, Chinese translation right.
+  // The explanation is always the next page, never bundled with the sentence.
   for (const section of article.sections) {
-    cards.push(section.en, `💡 ${section.heading}\n\n${plain(section.explanation)}`, ' ')
+    const sentence = section.zh ? `${section.en}\n\n${section.zh}` : section.en
+    cards.push(sentence, `💡 ${section.heading}\n\n${plain(section.explanation)}`, ' ')
   }
   for (const extra of article.extras.filter(item => item.position === 'after')) cards.push(`💡 ${extra.heading}\n\n${plain(extra.text)}`, ' ')
   return cards

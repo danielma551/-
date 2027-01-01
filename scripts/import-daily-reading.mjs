@@ -25,9 +25,15 @@ export function parseReading(markdown) {
     const quote = body.match(/^> [A-Za-z][\s\S]*?(?=\n\s*\n|$)/m)
     if (quote) {
       const en = plainMarkdown(quote[0].replace(/^> ?/gm, '').replace(/\n/g, ' '))
-      const explanation = body.slice(quote.index + quote[0].length).trim()
+      let explanation = body.slice(quote.index + quote[0].length).trim()
+      const translation = explanation.match(/^\*\*譯\*\*[：:]\s*(.+?)(?:\n\s*\n|$)/)
+      let zh
+      if (translation) {
+        zh = plainMarkdown(translation[1])
+        explanation = explanation.slice(translation[0].length).trim()
+      }
       if (!explanation) throw new Error(`Missing explanation: ${heading}`)
-      sections.push({ heading, en, explanation })
+      sections.push({ heading, en, ...(zh ? { zh } : {}), explanation })
     } else if (body) {
       const titleLine = body.match(/^\*\*([A-Za-z].+)\*\*$/m)
       if (!title && titleLine) {
@@ -71,7 +77,7 @@ export async function importReading(options) {
     url: url.href, verification, notice, sentenceCount: parsed.sections.length,
     articlePath: `/daily-reading/${options.date}.json`, markdownPath: `/daily-reading/${options.date}.md` }
   // Bump this when the reader card layout changes so existing devices replace the old cards.
-  const revision = createHash('sha256').update('cards-v2:one-sentence-per-page\n').update(markdown).update(JSON.stringify(meta)).digest('hex').slice(0, 16)
+  const revision = createHash('sha256').update('cards-v3:english-chinese-sentence-page\n').update(markdown).update(JSON.stringify(meta)).digest('hex').slice(0, 16)
   const entry = { ...meta, revision }
   const article = { ...entry, sections: parsed.sections, extras: parsed.extras, glossary: parsed.glossary }
   const directory = path.join(ROOT, 'public', 'daily-reading')

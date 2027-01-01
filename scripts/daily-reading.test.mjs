@@ -13,6 +13,14 @@ const meta = { id: 'daily-2027-01-01', date: '2027-01-01', title: 'A reading exa
 const article = { ...meta, sections: [{ heading: '第一句', en: 'A short example.', explanation: '自然講解。' }], extras: [], glossary: [] }
 const book = { id: 'external-reading', title: '外刊', sentences: ['existing'], chapters: [{ title: 'old', startIndex: 0 }], currentIndex: 0, uploadDate: 1, lastReadDate: 1 }
 
+test('translation line becomes the right column on the sentence page', () => {
+  const parsed = parseReading('# Reading\n## Title\n**A title**\n### One\n> Example sentence.\n\n**譯**：示例句子。\n\nExplanation.\n')
+  assert.equal(parsed.sections[0].zh, '示例句子。')
+  assert.equal(parsed.sections[0].explanation, 'Explanation.')
+  const cards = dailyReadingCards({ ...article, sections: parsed.sections })
+  assert.ok(cards.includes('Example sentence.\n\n示例句子。'))
+  assert.ok(!cards.some(card => card.includes('Explanation.') && card.includes('Example sentence.')))
+})
 test('each sentence gets its own page and explanation follows on a separate card', () => {
   const two = { ...article, sections: [...article.sections, { heading: '第二句', en: 'Another sentence.', explanation: '第二句講解。' }] }
   const cards = dailyReadingCards(two).filter(card => card !== ' ')
