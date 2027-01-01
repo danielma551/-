@@ -2,6 +2,24 @@
   "schemaVersion": 1,
   "articles": [
     {
+      "id": "daily-2027-01-02",
+      "date": "2027-01-02",
+      "title": "Lagos and Nairobi are emerging fashion cities. Where do designers find their inspiration?",
+      "titleZh": "拉各斯同奈羅比冒起成時裝城市，設計師嘅靈感從何而來？",
+      "source": "The Conversation",
+      "publishedDate": "2027-01-01",
+      "authors": [
+        "Lauren England, Senior Lecturer in Creative Economies, King's College London"
+      ],
+      "url": "https://theconversation.com/lagos-and-nairobi-are-emerging-fashion-cities-where-do-designers-find-their-inspiration-297807",
+      "verification": "unverified",
+      "notice": "來源：The Conversation（免費全文）。以原文頁所載資料為準；翻譯與講解由 AI 整理，未經人工核閱。",
+      "sentenceCount": 12,
+      "articlePath": "/daily-reading/2027-01-02.json",
+      "markdownPath": "/daily-reading/2027-01-02.md",
+      "revision": "8d668d5f6c0b95b3"
+    },
+    {
       "id": "daily-2027-01-01",
       "date": "2027-01-01",
       "title": "Stock Investors Survived 2026, but Few of Their Early Assumptions Did.",
