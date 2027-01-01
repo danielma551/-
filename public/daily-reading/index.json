@@ -5,7 +5,7 @@
       "id": "daily-2027-01-03",
       "date": "2027-01-03",
       "title": "Support for Capital Punishment Is Waning. What Does That Mean for the Prisoners Left on Death Row?",
-      "titleZh": "Support for Capital Punishment Is Waning. What Does That Mean for the Prisoners Left on Death Row?",
+      "titleZh": "死刑支持漸退，死囚何去何從",
       "source": "ProPublica",
       "publishedDate": "2027-01-01",
       "authors": [
@@ -14,10 +14,10 @@
       "url": "https://www.propublica.org/article/death-penalty-future-florida-california",
       "verification": "unverified",
       "notice": "來源：ProPublica（免費全文）。以原文頁所載資料為準；翻譯與講解由 AI 整理，未經人工核閱。",
-      "sentenceCount": 8,
+      "sentenceCount": 10,
       "articlePath": "/daily-reading/2027-01-03.json",
       "markdownPath": "/daily-reading/2027-01-03.md",
-      "revision": "6c8c14858b625575"
+      "revision": "bcb90b65ec87c6fe"
     },
     {
       "id": "daily-2027-01-02",
