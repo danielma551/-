@@ -83,20 +83,42 @@ export async function loadDailyArticle(meta: DailyReadingMeta, signal?: AbortSig
 function plain(text: string): string {
   return text.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1')
 }
+// Same short-clause reading rhythm as epubParser: commas, colons and semicolons
+// are page boundaries too, not just full stops. Protect embedded English terms
+// and decimal numbers so explanations keep A.I., Dr. and 6.1% intact.
+export function splitDailyCommentary(text: string): string[] {
+  const dot = '\uE000'
+  const comma = '\uE001'
+  return plain(text).split(/\n+/).flatMap(line => {
+    const protectedLine = line.trim()
+      .replace(/\b(?:[A-Za-z]\.){2,}/g, word => word.replace(/\./g, dot))
+      .replace(/\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr)\./g, word => word.replace(/\./g, dot))
+      .replace(/(\d)([.,])(?=\d)/g, (_, digit, punctuation) => digit + (punctuation === '.' ? dot : comma))
+    const chunks = protectedLine.match(/[^.!?。！？;；,，:：]+(?:[.!?。！？;；,，:：]+[」』”’"')）]*|$)/g) || []
+    return chunks.map(chunk => chunk.replace(/\uE000/g, '.').replace(/\uE001/g, ',').trim()).filter(Boolean)
+  })
+}
 export function dailyReadingCards(article: DailyReadingArticle): string[] {
+  const commentary = (heading: string, text: string) =>
+    splitDailyCommentary(text).map(chunk => `💡 ${heading}\n\n${chunk}`)
   const cards = [
     `📰 ${article.date}｜${article.title}\n${article.titleZh}`,
-    `💡 ${article.source}｜${article.publishedDate}\n${article.authors.join('、')}\n${article.url}\n\n${article.notice}`,
+    `💡 ${article.source}｜${article.publishedDate}\n${article.authors.join('、')}\n${article.url}`,
+    ...commentary('來源提示', article.notice),
     ' ',
   ]
-  for (const extra of article.extras.filter(item => item.position === 'before')) cards.push(`💡 ${extra.heading}\n\n${plain(extra.text)}`, ' ')
-  // Match the site's external-reading layout: one page = English sentence left, Chinese translation right.
-  // The explanation is always the next page, never bundled with the sentence.
+  for (const extra of article.extras.filter(item => item.position === 'before')) {
+    cards.push(...commentary(extra.heading, extra.text), ' ')
+  }
+  // Keep each quoted English sentence paired with its full translation.
+  // All reader-facing commentary follows the site's short-clause page rhythm.
   for (const section of article.sections) {
     const sentence = section.zh ? `${section.en}\n\n${section.zh}` : section.en
-    cards.push(sentence, `💡 ${section.heading}\n\n${plain(section.explanation)}`, ' ')
+    cards.push(sentence, ...commentary(section.heading, section.explanation), ' ')
   }
-  for (const extra of article.extras.filter(item => item.position === 'after')) cards.push(`💡 ${extra.heading}\n\n${plain(extra.text)}`, ' ')
+  for (const extra of article.extras.filter(item => item.position === 'after')) {
+    cards.push(...commentary(extra.heading, extra.text), ' ')
+  }
   return cards
 }
 // Pure immutable merge: a date/revision is imported once; updated chapters retain relative reading progress.

@@ -77,7 +77,7 @@ export async function importReading(options) {
     url: url.href, verification, notice, sentenceCount: parsed.sections.length,
     articlePath: `/daily-reading/${options.date}.json`, markdownPath: `/daily-reading/${options.date}.md` }
   // Bump this when the reader card layout changes so existing devices replace the old cards.
-  const revision = createHash('sha256').update('cards-v3:english-chinese-sentence-page\n').update(markdown).update(JSON.stringify(meta)).digest('hex').slice(0, 16)
+  const revision = createHash('sha256').update('cards-v4:short-clause-commentary-pages\n').update(markdown).update(JSON.stringify(meta)).digest('hex').slice(0, 16)
   const entry = { ...meta, revision }
   const article = { ...entry, sections: parsed.sections, extras: parsed.extras, glossary: parsed.glossary }
   const directory = path.join(ROOT, 'public', 'daily-reading')
