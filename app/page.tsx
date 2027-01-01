@@ -1278,10 +1278,10 @@ export default function Home() {
                     <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
                       <button type="button" disabled={extStatus === 'loading'} className="rounded-lg bg-teal-800 px-4 py-2 text-white hover:bg-teal-900 disabled:opacity-50"
                         onClick={() => {
-                          if (saved && row.startIndex !== undefined) void handleOpenDailyChapter(row.startIndex)
+                          if (newer && row.entry) void handleDailyExternal(row.entry.date)
+                          else if (saved && row.startIndex !== undefined) void handleOpenDailyChapter(row.startIndex)
                           else if (row.entry) void handleDailyExternal(row.entry.date)
-                        }}>{saved ? '逐句閱讀' : (extStatus === 'loading' ? '正在收入…' : '收入書架並閱讀')}</button>
-                      {newer && <button type="button" className="text-teal-800 underline" disabled={extStatus === 'loading'} onClick={() => void handleDailyExternal(row.date)}>更新版本</button>}
+                        }}>{newer ? '更新並閱讀' : saved ? '逐句閱讀' : (extStatus === 'loading' ? '正在收入…' : '收入書架並閱讀')}</button>
                       {row.entry && <a className="text-teal-800 hover:underline" href={`/daily-reading?date=${row.date}`}>查看全文</a>}
                     </div>
                   </li>
