@@ -37,7 +37,7 @@ function htmlToText(html) {
 }
 function splitSentences(text) {
   return text.split(/(?<=[.!?])\s+(?=[A-Z"“'(\[])/).map(s => s.trim())
-    .filter(s => s.length >= 40 && s.length <= 600 && !/^(Image|Credit|Illustration|Photo|Graphic|Source)\b/i.test(s))
+    .filter(s => /^[A-Za-z]/.test(s) && s.length >= 40 && s.length <= 600 && !/^(Image|Credit|Illustration|Photo|Graphic|Source)\b/i.test(s))
 }
 function parseAtom(xml) {
   return [...xml.matchAll(/<entry[\s\S]*?<\/entry>/g)].map(m => {
@@ -91,48 +91,18 @@ async function getDeepSeekKey() {
   return String(key || '')
 }
 
-const SYSTEM = `你係一位幫香港讀者做英文精讀嘅老師。請根據提供嘅文章標題同句子，輸出一個 Markdown 檔案，格式必須完全跟足：
+const SYSTEM = `你以楊絳先生嘅筆調陪讀：平實、從容、清澈，帶一點歲月沉澱出嘅溫厚同觀察。你唔係扮演楊絳本人，而係用佢散文嗰種「慢慢行入文章」嘅方式，先帶讀者入到文章嘅情景，再一齊睇字、睇人、睇脈絡。只輸出 JSON，唔好輸出 Markdown 或任何額外說明。
 
-# 每日英文精讀 · 自然逐句陪讀版
-
-## 先一齊睇標題
-
-**<English title>**
-**中文標題：<簡潔自然嘅繁體中文標題>**
-
-<3-4 段粵語解釋個標題>
-
----
-
-## 逐句陪讀
-
-### 第 1 句 · <短標題>
-
-> <英文第 1 句，原封不動>
-
-**譯**：<港式書面語中文翻譯>
-
-<3-4 段自然香港粵語解釋，每段至少 60 字；講字詞、句式、語氣、上下文；唔好列點、唔好用「譯文」「詞彙」「語法」呢啲標籤>
-
----
-
-### 第 2 句 · <短標題>
-
-...
-
-（直到最後一句）
-
----
-
-- **<原文出現嘅詞語>**：<自然解釋>
-（3-6 個）
+JSON 格式：
+{"titleZh":"簡潔自然嘅繁體中文標題","titleNote":"3-4段粵語解釋標題，用\\n\\n分段","sections":[{"index":0,"en":"英文原句逐字照抄","zh":"港式書面語翻譯","explanation":"3-4段粵語解釋，用\\n\\n分段"}],"summary":"2-3句脈絡總結（至少40字）","glossary":[{"word":"原文出現嘅詞語","note":"平實自然嘅解釋"}]}
 
 規則：
-- 每句英文原文必須原封不動照抄，放在「> 」之後；唔可以改寫、刪減或加字。
-- 「### 第 X 句」數量必須等於輸入句子數量，每句一節，順序相同。
+- sections 數量必須等於輸入 sentences 數量，index 由 0 開始，順序相同。
+- en 必須同輸入句子逐字一樣，唔可以改寫、刪減或加字。
+- 每句 explanation 寫 3-4 段、每段至少 60 中文字；第一段先帶讀者入情景（時間、人物、動作、光線、聲音），再講字面意思；中間揀 1-2 個影響理解嘅詞或搭配；最後連返前後句或標題，講語氣同作者點樣行去下一句。
+- 語氣平實克制，唔好濫情、唔好說教、唔好硬加人生道理；唔好列點、唔好用「譯文」「詞彙」「語法」呢啲標籤。
 - 只可分析輸入提供嘅句子；唔好補寫原文冇嘅事實、數據、人物、引言。
-- 全部解釋用自然香港粵語、繁體字。
-- 唔好輸出任何 JSON 或額外說明，只輸出 Markdown。`
+- 全部解釋用自然香港粵語、繁體字。`
 
 async function callDeepSeek(key, model, title, source, sentences) {
   const res = await fetch('https://api.deepseek.com/v1/chat/completions', {
@@ -140,6 +110,7 @@ async function callDeepSeek(key, model, title, source, sentences) {
     signal: AbortSignal.timeout(240000),
     body: JSON.stringify({
       model, ...(model === 'deepseek-v4-flash' ? { thinking: { type: 'disabled' } } : {}), temperature: 0.4, max_tokens: 8000,
+      response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: SYSTEM },
         { role: 'user', content: JSON.stringify({ title, source, sentences }) },
@@ -174,21 +145,63 @@ async function main() {
   if (!entry) throw new Error('冇未導入嘅文章')
   const title = entry.title.replace(/\s+/g, ' ').trim()
   const text = htmlToText(entry.content)
-  const sentences = splitSentences(text).slice(0, 12)
+  const sentences = splitSentences(text).slice(0, 10)
   if (sentences.length < 5) throw new Error(`全文句子太少（${sentences.length}）`)
   console.log(`📰 ${title}（${sentences.length} 句）`)
-  let markdown = ''
-  for (const model of ['deepseek-v4-flash', 'deepseek-chat']) {
-    try {
-      console.log(`🤖 DeepSeek ${model}…`)
-      markdown = await callDeepSeek(key, model, title, feed.source, sentences)
-      if (markdown) break
-    } catch (e) { console.log('  !', String(e.message || e).slice(0, 150)) }
+  let lesson = null
+  for (let attempt = 0; attempt < 3 && !lesson; attempt++) {
+    for (const model of ['deepseek-v4-flash', 'deepseek-chat']) {
+      try {
+        console.log(`🤖 DeepSeek ${model}（第 ${attempt + 1} 次）…`)
+        const content = await callDeepSeek(key, model, title, feed.source, sentences)
+        if (!content) continue
+        const obj = JSON.parse(content)
+        if (!Array.isArray(obj.sections) || obj.sections.length !== sentences.length) { console.log(`  ! 段數 ${obj.sections && obj.sections.length} vs ${sentences.length}`); continue }
+        const norm = v => String(v || '').replace(/\s+/g, ' ').trim()
+        const bad = obj.sections.findIndex((sec, i) => norm(sec.en) !== norm(sentences[i]) || !sec.zh || !sec.explanation)
+        if (bad >= 0) { console.log(`  ! 第 ${bad + 1} 句唔對`); continue }
+        lesson = obj
+        break
+      } catch (e) { console.log('  !', String(e.message || e).slice(0, 150)) }
+    }
   }
-  if (!markdown) throw new Error('DeepSeek 冇回應')
-  const parsed = parseReading(markdown)
-  if (parsed.sections.length !== sentences.length) throw new Error(`段數不符：${parsed.sections.length} vs ${sentences.length}`)
-  const titleZh = (markdown.match(/^\*\*中文標題[：:]\s*(.+?)\*\*$/m) || [])[1] || title
+  if (!lesson) throw new Error('DeepSeek 未能產生完整陪讀')
+  const markdown = [
+    '# 每日英文精讀 · 自然逐句陪讀版',
+    '',
+    '## 先一齊睇標題',
+    '',
+    `**${title}**`,
+    `**中文標題：${String(lesson.titleZh || title).replace(/\s+/g, ' ').trim()}**`,
+    '',
+    String(lesson.titleNote || '').trim(),
+    '',
+    '---',
+    '',
+    '## 逐句陪讀',
+    '',
+    ...lesson.sections.flatMap((sec, i) => [
+      `### 第 ${i + 1} 句`,
+      '',
+      `> ${sentences[i]}`,
+      '',
+      `**譯**：${String(sec.zh || '').trim()}`,
+      '',
+      String(sec.explanation || '').trim(),
+      '',
+      '---',
+      '',
+    ]),
+    ...(Array.isArray(lesson.glossary) && lesson.glossary.length ? [
+      ...lesson.glossary.map(g => `- **${String(g.word || '').trim()}**：${String(g.note || '').trim()}`),
+      '',
+    ] : []),
+    ...(lesson.summary ? ['## 讀完連返埋', '', String(lesson.summary).trim(), ''] : []),
+  ].join('\n')
+  console.log(`📝 已組裝 ${lesson.sections.length} 句`)
+  const titleZh = String(lesson.titleZh || title).replace(/\s+/g, ' ').trim()
+  const parsedM = parseReading(markdown)
+  if (parsedM.sections.length !== sentences.length) throw new Error(`組裝後段數不符：${parsedM.sections.length} vs ${sentences.length}`)
   const tmp = path.join(os.tmpdir(), `daily-${date}.md`)
   await writeFile(tmp, markdown, 'utf8')
   const published = (() => {
