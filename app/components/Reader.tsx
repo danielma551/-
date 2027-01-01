@@ -2296,11 +2296,11 @@ export default function Reader({ sentences, bookTitle, bookId, initialIndex, rea
       const en = text.slice(0, sep)
       const zh = text.slice(sep + 2)
       return (
-        <span style={{ display: 'grid', gridTemplateColumns: '1.25fr 1fr', columnGap: 'clamp(28px, 6vw, 88px)', alignItems: 'start', width: '100%', textAlign: 'left' }}>
-          <span style={{ fontSize: '0.78em', lineHeight: 2.05, color: '#45423c', letterSpacing: '0.012em', display: 'block' }}>{renderGlossary(en)}</span>
+        <span className="grid grid-cols-1 md:grid-cols-[1.1fr_1fr]" style={{ columnGap: 'clamp(28px, 6vw, 88px)', rowGap: '24px', alignItems: 'start', width: '100%', textAlign: 'left' }}>
+          <span style={{ fontSize: '0.78em', lineHeight: 2.05, color: 'inherit', letterSpacing: '0.012em', display: 'block' }}>{renderGlossary(en)}</span>
           <span style={{ paddingTop: '10px', display: 'block' }}>
-            <span style={{ display: 'block', width: '28px', height: '1px', background: 'rgba(120,110,90,0.3)', marginBottom: '22px' }} />
-            <span style={{ fontSize: '0.485em', lineHeight: 2.15, color: '#a6a094', letterSpacing: '0.04em', display: 'block' }}>{zh}</span>
+            <span style={{ display: 'block', width: '28px', height: '1px', background: 'currentColor', opacity: 0.3, marginBottom: '22px' }} />
+            <span style={{ fontSize: '0.68em', lineHeight: 2.05, color: 'inherit', opacity: 0.9, letterSpacing: '0.015em', display: 'block' }}>{zh}</span>
           </span>
         </span>
       )

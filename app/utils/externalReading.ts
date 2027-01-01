@@ -3,6 +3,7 @@
 
 import { BookData } from './storage'
 import { getAllBooksFromIDB, saveBookToIDB } from './bookDB'
+import { loadDailyManifest, loadDailyArticle, mergeDailyReading, readingDate } from './dailyReading'
 
 export const EXTERNAL_BOOK_ID = 'external-reading'
 const BOOK_TITLE = '外刊'
@@ -152,4 +153,46 @@ export async function getExternalBook(): Promise<{ book: BookData; startIndex: n
   if (!book) return null
   const last = book.chapters && book.chapters.length > 0 ? book.chapters[book.chapters.length - 1].startIndex : 0
   return { book, startIndex: last }
+}
+
+// Scheduled readings are static site assets; no AI key or browser-specific generation is needed.
+let publishedQueue: Promise<unknown> = Promise.resolve()
+export function syncPublishedReadings(date?: string): Promise<{ book: BookData; startIndex: number; date: string; changed: boolean } | null> {
+  const operation = publishedQueue.then(async () => {
+    const manifest = await loadDailyManifest()
+    const entries = manifest.articles.filter(entry => entry.date <= readingDate())
+    const selected = date ? entries.find(entry => entry.date === date) : entries[0]
+    if (!selected) {
+      if (date) throw new Error('未找到這個日期的陪讀文章')
+      return null
+    }
+    const books = await getAllBooksFromIDB()
+    const now = Date.now()
+    let book: BookData = books.find(item => item.id === EXTERNAL_BOOK_ID) || {
+      id: EXTERNAL_BOOK_ID, title: BOOK_TITLE, sentences: [], currentIndex: 0,
+      uploadDate: now, lastReadDate: now, coverColor: '#0f766e', chapters: [],
+    }
+    let changed = false
+    const glossary: RawGloss[] = []
+    // A dated folder action only imports the selected article, never unseen entries.
+    for (const entry of date ? [selected] : [...entries].reverse()) {
+      const chapter = book.chapters?.find(item => item.externalArticleId === entry.id)
+      if (chapter?.externalRevision === entry.revision) continue
+      const article = await loadDailyArticle(entry)
+      const merged = mergeDailyReading(book, article)
+      book = merged.book
+      changed = changed || merged.changed
+      glossary.push(...article.glossary)
+    }
+    if (changed) {
+      book = { ...book, lastReadDate: now }
+      await saveBookToIDB(book)
+      saveGlossary(glossary)
+    }
+    const chapter = book.chapters?.find(item => item.externalArticleId === selected.id)
+    if (!chapter) throw new Error('文章未能加入閱讀器，請重試')
+    return { book, startIndex: chapter.startIndex, date: selected.date, changed }
+  })
+  publishedQueue = operation.catch(() => undefined)
+  return operation
 }

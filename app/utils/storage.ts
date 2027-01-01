@@ -11,6 +11,8 @@ export interface ChapterMark {
   title: string
   startIndex: number
   date?: number   // 文章發布時間（ms），專欄文章用
+  externalArticleId?: string   // 每日陪讀的穩定 ID，用於避免重複追加
+  externalRevision?: string    // 同日修訂版本
 }
 
 export interface BookData {

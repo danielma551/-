@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "articles": [
+    {
+      "id": "daily-2027-01-01",
+      "date": "2027-01-01",
+      "title": "Stock Investors Survived 2026, but Few of Their Early Assumptions Did.",
+      "titleZh": "2026年股市：年初預期與年終現實",
+      "source": "The New York Times",
+      "publishedDate": "2026-12-31",
+      "authors": [
+        "Joe Rennison",
+        "Aruni Soni",
+        "Christine Zhang"
+      ],
+      "url": "https://www.nytimes.com/2026/12/31/business/stock-market-survival-2026-ai.html",
+      "verification": "unverified",
+      "notice": "付費牆所限，沿用先前收錄的正文首9句及副標題，共10句。本次未重新核實來源及報道數據，僅作語言學習，請勿當作已核實新聞或投資依據。",
+      "sentenceCount": 10,
+      "articlePath": "/daily-reading/2027-01-01.json",
+      "markdownPath": "/daily-reading/2027-01-01.md",
+      "revision": "cc1375af463464e1"
+    }
+  ]
+}

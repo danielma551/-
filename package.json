@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "daily:import": "node scripts/import-daily-reading.mjs",
+    "test:daily": "node --test scripts/daily-reading.test.mjs"
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.96",

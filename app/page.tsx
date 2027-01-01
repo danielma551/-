@@ -31,16 +31,17 @@ import VocabPractice from './components/VocabPractice'
 import SearchPanel from './components/SearchPanel'
 import { generateBookId, BookData, reviewStorage, isAudioBook } from './utils/storage'
 import { getAllBooksFromIDB, saveBookToIDB, deleteBookFromIDB, getBookFromIDB } from './utils/bookDB'
-import { installAutoSync, markBookDeleted, scheduleSync, waitForSync } from './utils/autoSync'
+import { installAutoSync, markBookDeleted, scheduleSync, syncNow, waitForSync } from './utils/autoSync'
 import { parseEpubClientSide } from './utils/epubParser'
 import { addTrack, addYouTubeTrack, listTracks, deleteTrack, MusicTrack } from './utils/musicDB'
 import CharacterGraph from './components/CharacterGraph'
 import NotesPanel from './components/NotesPanel'
-import { generateTodayArticle, getExternalBook, alreadyGeneratedToday } from './utils/externalReading'
+import { EXTERNAL_BOOK_ID, syncPublishedReadings } from './utils/externalReading'
+import { dailyFolderContents, loadDailyManifest, readingDate, type DailyReadingMeta } from './utils/dailyReading'
 import { openReviewBook } from './utils/reviewBook'
 import { deleteBookAudio } from './utils/bookAudioDB'
 import { deleteBookPdf } from './utils/bookAttachDB'
-import { Newspaper } from 'lucide-react'
+import { FolderOpen, Newspaper } from 'lucide-react'
 
 // ── Vision OCR 設定型別 ──
 interface VisionOcrConfig {
@@ -282,8 +283,12 @@ export default function Home() {
   // 單本書閱讀日曆
   const [calendarBook, setCalendarBook] = useState<{ id: string; title: string } | null>(null)
   // 🎧 錄音文件夾
-  const [openFolder, setOpenFolder] = useState<'audio' | null>(null)
+  const [openFolder, setOpenFolder] = useState<'audio' | 'daily' | null>(null)
   const audioBooks = savedBooks.filter(isAudioBook)
+  const [dailyEntries, setDailyEntries] = useState<DailyReadingMeta[]>([])
+  const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const externalBook = savedBooks.find(book => book.id === EXTERNAL_BOOK_ID)
+  const dailyRows = dailyFolderContents(dailyEntries, externalBook)
   const shelfBooks = savedBooks.filter(b => !isAudioBook(b))
   // 每日温習
   const [showReview, setShowReview] = useState(false)
@@ -318,7 +323,19 @@ export default function Home() {
   }
   // 每日外刊
   const [extStatus, setExtStatus] = useState<'idle' | 'loading'>('idle')
-  const [extDoneToday, setExtDoneToday] = useState(false)
+  const extDoneToday = dailyEntries.some(article => article.date === readingDate())
+  const [catalogRefresh, setCatalogRefresh] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    setCatalogState('loading')
+    loadDailyManifest(controller.signal).then(manifest => {
+      if (controller.signal.aborted) return
+      const today = readingDate()
+      setDailyEntries(manifest.articles.filter(article => article.date <= today))
+      setCatalogState('ready')
+    }).catch(() => { if (!controller.signal.aborted) setCatalogState('error') })
+    return () => controller.abort()
+  }, [catalogRefresh, openFolder])
   // OCR 進度提示文字
   const [ocrProgress, setOcrProgress] = useState<string>('')
   // Vision OCR 設定
@@ -342,8 +359,9 @@ export default function Home() {
       setSavedBooks(books)
       // ?open=<書本 id>：例如由「音頻轉文字」撳「去閱讀」過嚟，直接打開嗰本書
       // ?folder=audio：直接打開「🎧 錄音」文件夾
-      if (new URLSearchParams(window.location.search).get('folder') === 'audio') {
-        setOpenFolder('audio')
+      const folder = new URLSearchParams(window.location.search).get('folder')
+      if (folder === 'audio' || folder === 'daily') {
+        setOpenFolder(folder)
         window.history.replaceState(null, '', window.location.pathname)
       }
       const openId = new URLSearchParams(window.location.search).get('open')
@@ -356,7 +374,6 @@ export default function Home() {
     listTracks().then(setTracks)
     setSelectedTrackId(localStorage.getItem('reader-music-track-id'))
     setReviewDue(reviewStorage.stats().due)
-    setExtDoneToday(alreadyGeneratedToday())
   }, [])
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -533,7 +550,12 @@ export default function Home() {
     columnArticleKeyRef.current = null
     setReadingArticleLink('')
     // 由錄音書退出 → 返去「🎧 錄音」文件夾；其他書 → 返書架主頁
-    setOpenFolder(isAudioBook({ title: bookTitle, kind: savedBooks.find(b => b.id === bookId)?.kind }) ? 'audio' : null)
+    if (bookId === EXTERNAL_BOOK_ID) {
+      setHomeTab('shelf')
+      setOpenFolder('daily')
+    } else {
+      setOpenFolder(isAudioBook({ title: bookTitle, kind: savedBooks.find(b => b.id === bookId)?.kind }) ? 'audio' : null)
+    }
     setSentences([])
     setBookTitle('')
     setBookId('')
@@ -573,30 +595,32 @@ export default function Home() {
     }
   }
 
-  // 📰 每日外刊：已生成今日份 → 直接打開最新一篇；否則用 DeepSeek 生成再打開
-  const handleDailyExternal = async () => {
+  // 每日外刊：先同步任務整理好的文章，再沿用原本的逐句閱讀器。
+  const handleDailyExternal = async (date?: string) => {
     if (extStatus === 'loading') return
-    const key = deepseekKey || (typeof window !== 'undefined' ? localStorage.getItem('deepseek-api-key') || '' : '')
-    if (!key) {
-      alert('請先設定 DeepSeek API key（右上角「Vision OCR / 設定」→ 人物關係分析 DeepSeek）')
-      return
-    }
     try {
-      if (alreadyGeneratedToday()) {
-        const existing = await getExternalBook()
-        if (existing) { handleOpenBookAtSentence(existing.book, existing.startIndex); return }
-      }
       setExtStatus('loading')
-      const { book, startIndex } = await generateTodayArticle(key)
+      const status = await syncNow({ pullOnly: true })
+      if (status.state === 'error') throw new Error('暫時未能同步書架，請稍後重試。已儲存的章節仍可從資料夾閱讀。')
+      const result = await syncPublishedReadings(date)
+      if (!result) { alert('暫時未有每日陪讀文章，請稍後到文章庫查看。'); return }
+      if (result.changed) scheduleSync(800)
       await getAllBooksFromIDB().then(setSavedBooks)
-      setExtDoneToday(true)
-      handleOpenBookAtSentence(book, startIndex)
+      handleOpenBookAtSentence(result.book, result.startIndex)
     } catch (e) {
-      alert(e instanceof Error ? e.message : '生成外刊失敗，請稍後再試')
+      alert(e instanceof Error ? e.message : '讀取陪讀文章失敗，請稍後再試')
     } finally {
       setExtStatus('idle')
     }
   }
+
+  const openedDailyLink = useRef(false)
+  useEffect(() => {
+    const date = new URLSearchParams(window.location.search).get('daily')
+    if (!date || openedDailyLink.current || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return
+    openedDailyLink.current = true
+    void handleDailyExternal(date)
+  }, [])
 
   const handleMusicUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || [])
@@ -884,7 +908,7 @@ export default function Home() {
                   <span>工具</span>
                   <ChevronDown className="w-3.5 h-3.5 text-gray-500" />
                   {!extDoneToday && extStatus !== 'loading' && (
-                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-indigo-500" title="今日外刊未生成" />
+                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-indigo-500" title="今日陪讀未更新" />
                   )}
                 </button>
                 <input
@@ -929,9 +953,13 @@ export default function Home() {
                         className="flex items-start gap-3 w-full px-3 py-2.5 rounded-lg hover:bg-gray-50 text-left transition-colors disabled:opacity-60"
                       >
                         <Newspaper className="w-4 h-4 mt-0.5 text-gray-500" />
-                        <span className="flex-1"><span className="block text-sm font-medium text-gray-900">每日外刊</span><span className="block text-xs text-gray-500">{extStatus === 'loading' ? '生成中…' : (extDoneToday ? '今日已生成' : 'DeepSeek 生成：英文＋中譯＋講解')}</span></span>
+                        <span className="flex-1"><span className="block text-sm font-medium text-gray-900">每日外刊</span><span className="block text-xs text-gray-500">{extStatus === 'loading' ? '讀取中…' : (extDoneToday ? '今日已更新・自然逐句陪讀' : '打開最新陪讀・毋須 AI key')}</span></span>
                         {!extDoneToday && extStatus !== 'loading' && <span className="mt-1.5 w-2 h-2 rounded-full bg-indigo-500" />}
                       </button>
+                      <a role="menuitem" href="/daily-reading" className="flex items-start gap-3 w-full px-3 py-2.5 rounded-lg hover:bg-gray-50 text-left transition-colors">
+                        <Newspaper className="w-4 h-4 mt-0.5 text-gray-500" />
+                        <span><span className="block text-sm font-medium text-gray-900">陪讀文章庫</span><span className="block text-xs text-gray-500">按日期閱讀・下載 Markdown</span></span>
+                      </a>
                       <button
                         role="menuitem"
                         onClick={() => { setShowTools(false); setShowMusicList(true) }}
@@ -1189,8 +1217,55 @@ export default function Home() {
             )
           })()}
 
-          {/* Book Grid */}
-          {savedBooks.length === 0 ? (
+          {!openFolder && (
+            <button type="button" onClick={() => setOpenFolder('daily')} aria-label="每日外刊"
+              className="mb-6 flex w-full items-center gap-4 rounded-2xl border border-teal-200 bg-teal-50 px-5 py-4 text-left transition-colors hover:bg-teal-100 focus-visible:ring-2 focus-visible:ring-teal-700">
+              <span className="rounded-xl bg-teal-800 p-3 text-white"><FolderOpen size={24} aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold text-teal-950">每日外刊</span>
+                <span className="mt-1 block truncate text-xs text-teal-800">{dailyRows[0]?.title || (catalogState === 'loading' ? '正在讀取目錄…' : '英文原句與逐句陪讀')}</span>
+              </span>
+              <span className="shrink-0 text-sm font-medium text-teal-800">{dailyRows.length} 篇 →</span>
+            </button>
+          )}
+          {openFolder === 'daily' ? (
+            <section aria-label="每日外刊資料夾" className="mb-8">
+              <div className="mb-5 flex flex-wrap items-center gap-3">
+                <button type="button" onClick={() => setOpenFolder(null)} className="text-sm text-gray-600 hover:text-gray-900">← 返回書架</button>
+                <h2 className="text-lg font-bold text-gray-900">每日外刊</h2>
+                <span className="text-sm text-gray-500">{dailyRows.length} 篇</span>
+                <a href="/daily-reading" className="ml-auto text-sm text-teal-800 hover:underline">文章庫及下載</a>
+              </div>
+              {catalogState === 'error' && <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">未能載入最新目錄，仍可閱讀已儲存的章節。 <button type="button" className="underline" onClick={() => setCatalogRefresh(n => n + 1)}>重試</button></p>}
+              {dailyRows.length === 0 && <p role="status" className="py-10 text-center text-sm text-gray-500">{catalogState === 'loading' ? '正在讀取目錄…' : '暫時未有外刊文章'}</p>}
+              <ul className="space-y-3">
+                {dailyRows.map(row => {
+                  const chapter = externalBook?.chapters?.find(ch => ch.startIndex === row.startIndex)
+                  const saved = row.startIndex !== undefined && !!externalBook
+                  const newer = saved && row.entry && chapter?.externalRevision !== row.entry.revision
+                  return <li key={row.key} className="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-600">
+                      {row.date && <time dateTime={row.date}>{row.date}</time>}
+                      {row.entry && <span>{row.entry.source} · {row.entry.sentenceCount} 句</span>}
+                      {row.entry?.verification === 'unverified' && <span className="text-amber-800">來源待核實</span>}
+                      <span className="ml-auto">{saved ? '已收入書架' : '未收入書架'}</span>
+                    </div>
+                    <h3 className="mt-2 font-semibold leading-7 text-gray-900">{row.title}</h3>
+                    {row.entry && <p lang="en" className="mt-1 font-serif text-sm leading-6 text-stone-600">{row.entry.title}</p>}
+                    <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
+                      <button type="button" disabled={extStatus === 'loading'} className="rounded-lg bg-teal-800 px-4 py-2 text-white hover:bg-teal-900 disabled:opacity-50"
+                        onClick={() => {
+                          if (externalBook && row.startIndex !== undefined) handleOpenBookAtSentence(externalBook, row.startIndex)
+                          else if (row.entry) void handleDailyExternal(row.entry.date)
+                        }}>{saved ? '逐句閱讀' : (extStatus === 'loading' ? '正在收入…' : '收入書架並閱讀')}</button>
+                      {newer && <button type="button" className="text-teal-800 underline" disabled={extStatus === 'loading'} onClick={() => void handleDailyExternal(row.date)}>更新版本</button>}
+                      {row.entry && <a className="text-teal-800 hover:underline" href={`/daily-reading?date=${row.date}`}>查看全文</a>}
+                    </div>
+                  </li>
+                })}
+              </ul>
+            </section>
+          ) : savedBooks.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-gray-300">
               <BookOpen className="w-16 h-16 mb-4" />
               <p className="text-lg font-medium text-gray-600">書架空空如也</p>

@@ -1,0 +1,120 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import ts from 'typescript'
+import { parseReading, upsertManifest, validDate } from './import-daily-reading.mjs'
+
+const source = await readFile(new URL('../app/utils/dailyReading.ts', import.meta.url), 'utf8')
+const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
+const exports = {}
+new Function('exports', compiled)(exports)
+const { mergeDailyReading, dailyReadingCards, validateManifest, loadDailyManifest, loadDailyArticle } = exports
+const meta = { id: 'daily-2027-01-01', date: '2027-01-01', title: 'A reading example', titleZh: '閱讀示例', source: 'NYT', publishedDate: '2026-12-31', authors: ['Writer'], url: 'https://www.nytimes.com/example', verification: 'unverified', notice: 'Source not verified', sentenceCount: 1, articlePath: '/daily-reading/2027-01-01.json', markdownPath: '/daily-reading/2027-01-01.md', revision: 'first' }
+const article = { ...meta, sections: [{ heading: '第一句', en: 'A short example.', explanation: '自然講解。' }], extras: [], glossary: [] }
+const book = { id: 'external-reading', title: '外刊', sentences: ['existing'], chapters: [{ title: 'old', startIndex: 0 }], currentIndex: 0, uploadDate: 1, lastReadDate: 1 }
+
+test('daily folder shows new issues and older synced chapters without changing the book', () => {
+  const saved = mergeDailyReading(book, article).book
+  const next = { ...meta, date: '2027-01-02', id: 'daily-2027-01-02' }
+  const rows = exports.dailyFolderContents([meta, next], saved)
+  assert.deepEqual(rows.map(row => row.date), ['2027-01-02', '2027-01-01', ''])
+  assert.equal(rows[0].startIndex, undefined)
+  assert.equal(rows[1].startIndex, 1)
+  assert.equal(rows[2].title, 'old')
+  assert.equal(saved.chapters[0].title, 'old')
+  assert.equal(exports.dailyFolderContents([], saved).length, 2)
+})
+test('folder stays available without a book or catalog, including older unchaptered books', () => {
+  assert.equal(exports.dailyFolderContents([]).length, 0)
+  assert.equal(exports.dailyFolderContents([meta]).length, 1)
+  const legacy = { ...book, chapters: [] }
+  assert.equal(exports.dailyFolderContents([], legacy)[0].startIndex, 0)
+  const updated = mergeDailyReading(legacy, article).book
+  assert.deepEqual(exports.dailyFolderContents([meta], updated).map(row => row.startIndex), [1, 0])
+})
+test('same date with a new revision remains a single shelf entry', () => {
+  const saved = mergeDailyReading(book, article).book
+  const rows = exports.dailyFolderContents([{ ...meta, revision: 'updated' }], saved)
+  assert.equal(rows.length, 2)
+  assert.equal(rows[0].entry.revision, 'updated')
+  assert.equal(rows[0].startIndex, 1)
+})
+
+test('parser preserves decimal and abbreviated words in one quoted sentence', () => {
+  const parsed = parseReading('# Reading\n\n## Title\n**A reading example**\n\nIntroduction.\n\n### One\n> A.I. growth was 6.1 percent.\n\nA natural explanation.\n\n## Closing\nA summary.\n- **growth**：增長。')
+  assert.equal(parsed.sections.length, 1)
+  assert.equal(parsed.sections[0].en, 'A.I. growth was 6.1 percent.')
+  assert.equal(parsed.sections[0].explanation, 'A natural explanation.')
+  assert.equal(parsed.extras[0].position, 'before')
+  assert.equal(parsed.extras[1].position, 'after')
+  assert.equal(parsed.glossary[0].word, 'growth')
+})
+test('parser rejects incomplete material and removes Markdown escapes', () => {
+  assert.throws(() => parseReading('# Empty'), /must include/)
+  assert.throws(() => parseReading('# Reading\n## Title\n**A title**\n### One\n> Empty explanation.'), /Missing explanation/)
+  assert.equal(parseReading('# Reading\n## Title\n**A title**\n### One\n> S\\&P is an example.\n\nExplanation.').sections[0].en, 'S&P is an example.')
+})
+test('calendar rejects impossible dates and traversal', () => {
+  assert.ok(validDate('2028-02-29'))
+  assert.ok(!validDate('2027-02-29'))
+  assert.ok(!validDate('../2027-01-01'))
+})
+test('manifest replaces the same date and preserves previous articles', () => {
+  const initial = { schemaVersion: 1, articles: [{ ...meta, revision: 'old' }, { ...meta, date: '2026-12-30' }] }
+  const next = upsertManifest(initial, meta)
+  assert.equal(next.articles.length, 2)
+  assert.equal(next.articles[0].revision, 'first')
+  assert.equal(initial.articles[0].revision, 'old')
+  assert.throws(() => upsertManifest({}, meta), /Invalid/)
+})
+test('manifest rejects duplicate dates and unsafe asset paths', () => {
+  assert.equal(validateManifest({ schemaVersion: 1, articles: [meta] }).articles.length, 1)
+  assert.throws(() => validateManifest({ schemaVersion: 1, articles: [meta, meta] }))
+  assert.throws(() => validateManifest({ schemaVersion: 1, articles: [{ ...meta, articlePath: 'https://example.com/content' }] }))
+})
+test('new reading appends without changing existing books or progress', () => {
+  const result = mergeDailyReading(book, article)
+  assert.equal(result.startIndex, 1)
+  assert.equal(result.book.sentences[0], 'existing')
+  assert.equal(result.book.currentIndex, 0)
+  assert.equal(book.sentences.length, 1)
+  assert.equal(result.book.chapters[1].externalArticleId, article.id)
+  assert.ok(dailyReadingCards(article).some(card => card.includes(meta.notice)))
+})
+test('repeated sync does not duplicate a chapter', () => {
+  const first = mergeDailyReading(book, article)
+  const second = mergeDailyReading(first.book, article)
+  assert.equal(second.changed, false)
+  assert.equal(second.book.sentences.length, first.book.sentences.length)
+  assert.equal(second.book.chapters.length, 2)
+})
+test('same-day revision replaces the old chapter and shifts later offsets', () => {
+  const first = mergeDailyReading(book, article).book
+  const later = { ...article, id: 'daily-2027-01-02', date: '2027-01-02' }
+  const withLater = mergeDailyReading(first, later).book
+  const start = withLater.chapters[2].startIndex
+  const readingLater = { ...withLater, currentIndex: start + 1 }
+  const revised = { ...article, revision: 'second', sections: [...article.sections, { heading: '第二句', en: 'Another example.', explanation: '多一句。' }] }
+  const result = mergeDailyReading(readingLater, revised)
+  assert.equal(result.book.chapters.length, 3)
+  assert.equal(result.book.chapters[2].startIndex, start + 2)
+  assert.equal(result.book.currentIndex, start + 3)
+})
+test('shorter revision clamps progress inside the changed chapter', () => {
+  const long = { ...article, sections: [...article.sections, ...article.sections, ...article.sections] }
+  const initial = mergeDailyReading(book, long).book
+  initial.currentIndex = initial.sentences.length - 1
+  const result = mergeDailyReading(initial, { ...article, revision: 'shorter' })
+  assert.ok(result.book.currentIndex < result.book.sentences.length)
+  assert.equal(result.book.sentences[0], 'existing')
+})
+test('failed fetch and mismatched revisions are surfaced rather than silently reused', async () => {
+  const originalFetch = globalThis.fetch
+  try {
+    globalThis.fetch = async () => ({ ok: false })
+    await assert.rejects(loadDailyManifest(), /未能/)
+    await assert.rejects(loadDailyArticle(meta), /未能/)
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ ...article, revision: 'different' }) })
+    await assert.rejects(loadDailyArticle(meta), /版本不一致/)
+  } finally { globalThis.fetch = originalFetch }
+})
