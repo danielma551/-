@@ -606,12 +606,35 @@ export default function Home() {
       if (!result) { alert('暫時未有每日陪讀文章，請稍後到文章庫查看。'); return }
       if (result.changed) scheduleSync(800)
       await getAllBooksFromIDB().then(setSavedBooks)
-      handleOpenBookAtSentence(result.book, result.startIndex)
+      openDailyInReader(result.book, result.startIndex)
     } catch (e) {
       alert(e instanceof Error ? e.message : '讀取陪讀文章失敗，請稍後再試')
     } finally {
       setExtStatus('idle')
     }
+  }
+
+  // 每日外刊沿用書本入口：先同步、再揀今日目標，最後以網站的逐句閱讀器及顯示設定開啟。
+  const openDailyInReader = (book: BookData, startIndex: number) => {
+    setPendingBook({
+      sentences: book.sentences,
+      title: book.title,
+      id: book.id,
+      index: startIndex,
+      chapters: book.chapters,
+    })
+    setShowGoalModal(true)
+  }
+
+  const handleOpenDailyChapter = async (startIndex: number) => {
+    if (!externalBook) return
+    await waitForSync()
+    const fresh = (await getBookFromIDB(EXTERNAL_BOOK_ID)) || externalBook
+    if (!fresh.sentences[startIndex]) {
+      alert('章節已更新，請重新整理資料夾再試。')
+      return
+    }
+    openDailyInReader(fresh, startIndex)
   }
 
   const openedDailyLink = useRef(false)
@@ -1255,7 +1278,7 @@ export default function Home() {
                     <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
                       <button type="button" disabled={extStatus === 'loading'} className="rounded-lg bg-teal-800 px-4 py-2 text-white hover:bg-teal-900 disabled:opacity-50"
                         onClick={() => {
-                          if (externalBook && row.startIndex !== undefined) handleOpenBookAtSentence(externalBook, row.startIndex)
+                          if (saved && row.startIndex !== undefined) void handleOpenDailyChapter(row.startIndex)
                           else if (row.entry) void handleDailyExternal(row.entry.date)
                         }}>{saved ? '逐句閱讀' : (extStatus === 'loading' ? '正在收入…' : '收入書架並閱讀')}</button>
                       {newer && <button type="button" className="text-teal-800 underline" disabled={extStatus === 'loading'} onClick={() => void handleDailyExternal(row.date)}>更新版本</button>}
