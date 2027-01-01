@@ -13,6 +13,17 @@ const meta = { id: 'daily-2027-01-01', date: '2027-01-01', title: 'A reading exa
 const article = { ...meta, sections: [{ heading: '第一句', en: 'A short example.', explanation: '自然講解。' }], extras: [], glossary: [] }
 const book = { id: 'external-reading', title: '外刊', sentences: ['existing'], chapters: [{ title: 'old', startIndex: 0 }], currentIndex: 0, uploadDate: 1, lastReadDate: 1 }
 
+test('each sentence gets its own page and explanation follows on a separate card', () => {
+  const two = { ...article, sections: [...article.sections, { heading: '第二句', en: 'Another sentence.', explanation: '第二句講解。' }] }
+  const cards = dailyReadingCards(two).filter(card => card !== ' ')
+  assert.ok(cards.includes('A short example.'))
+  assert.ok(cards.includes('Another sentence.'))
+  assert.ok(!cards.some(card => card.includes('A short example.') && card.includes('自然講解')))
+  const first = cards.indexOf('A short example.')
+  assert.equal(cards[first + 1], '💡 第一句\n\n自然講解。')
+  assert.equal(cards[first + 2], 'Another sentence.')
+})
+
 test('daily folder shows new issues and older synced chapters without changing the book', () => {
   const saved = mergeDailyReading(book, article).book
   const next = { ...meta, date: '2027-01-02', id: 'daily-2027-01-02' }
@@ -97,8 +108,8 @@ test('same-day revision replaces the old chapter and shifts later offsets', () =
   const revised = { ...article, revision: 'second', sections: [...article.sections, { heading: '第二句', en: 'Another example.', explanation: '多一句。' }] }
   const result = mergeDailyReading(readingLater, revised)
   assert.equal(result.book.chapters.length, 3)
-  assert.equal(result.book.chapters[2].startIndex, start + 2)
-  assert.equal(result.book.currentIndex, start + 3)
+  assert.equal(result.book.chapters[2].startIndex, start + 3)
+  assert.equal(result.book.currentIndex, start + 4)
 })
 test('shorter revision clamps progress inside the changed chapter', () => {
   const long = { ...article, sections: [...article.sections, ...article.sections, ...article.sections] }

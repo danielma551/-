@@ -90,7 +90,10 @@ export function dailyReadingCards(article: DailyReadingArticle): string[] {
     ' ',
   ]
   for (const extra of article.extras.filter(item => item.position === 'before')) cards.push(`💡 ${extra.heading}\n\n${plain(extra.text)}`, ' ')
-  for (const section of article.sections) cards.push(`${section.en}\n\n${plain(section.explanation)}`, ' ')
+  // One page = one English sentence; the next page is its explanation. Never bundle both.
+  for (const section of article.sections) {
+    cards.push(section.en, `💡 ${section.heading}\n\n${plain(section.explanation)}`, ' ')
+  }
   for (const extra of article.extras.filter(item => item.position === 'after')) cards.push(`💡 ${extra.heading}\n\n${plain(extra.text)}`, ' ')
   return cards
 }

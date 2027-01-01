@@ -70,7 +70,8 @@ export async function importReading(options) {
     publishedDate: options.published, authors: options.authors.split('|').map(name => name.trim()).filter(Boolean),
     url: url.href, verification, notice, sentenceCount: parsed.sections.length,
     articlePath: `/daily-reading/${options.date}.json`, markdownPath: `/daily-reading/${options.date}.md` }
-  const revision = createHash('sha256').update(markdown).update(JSON.stringify(meta)).digest('hex').slice(0, 16)
+  // Bump this when the reader card layout changes so existing devices replace the old cards.
+  const revision = createHash('sha256').update('cards-v2:one-sentence-per-page\n').update(markdown).update(JSON.stringify(meta)).digest('hex').slice(0, 16)
   const entry = { ...meta, revision }
   const article = { ...entry, sections: parsed.sections, extras: parsed.extras, glossary: parsed.glossary }
   const directory = path.join(ROOT, 'public', 'daily-reading')
