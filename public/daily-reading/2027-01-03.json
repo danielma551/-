@@ -1,0 +1,120 @@
+{
+  "id": "daily-2027-01-03",
+  "date": "2027-01-03",
+  "title": "Support for Capital Punishment Is Waning. What Does That Mean for the Prisoners Left on Death Row?",
+  "titleZh": "Support for Capital Punishment Is Waning. What Does That Mean for the Prisoners Left on Death Row?",
+  "source": "ProPublica",
+  "publishedDate": "2027-01-01",
+  "authors": [
+    "<![CDATA[Pamela Colloff]]>"
+  ],
+  "url": "https://www.propublica.org/article/death-penalty-future-florida-california",
+  "verification": "unverified",
+  "notice": "來源：ProPublica（免費全文）。以原文頁所載資料為準；翻譯與講解由 AI 整理，未經人工核閱。",
+  "sentenceCount": 8,
+  "articlePath": "/daily-reading/2027-01-03.json",
+  "markdownPath": "/daily-reading/2027-01-03.md",
+  "revision": "6c8c14858b625575",
+  "sections": [
+    {
+      "heading": "第 1 句",
+      "en": "Gavin Newsom set out to empty California’s death row.",
+      "zh": "紐森著手清空加州嘅死囚名單。",
+      "explanation": "開頭一句好短，好似一個人行入一間好靜嘅房，先講一句最要緊嘅事。時間係近年，人物係加州州長紐森，動作係「set out to」，即係立定心意、開始去做，目標係「empty」——清空。\n\n「death row」唔係指一張凳，而係監獄入面專門關押被判死刑、等緊執行嘅區域，亦可以理解為成個死囚名單。用「empty」呢個字，畫面就好具體：本來排滿人嘅名單，要一個一個清走。\n\n呢句係全文嘅起點，語氣平靜，但已經擺明係一件大事。下一句就即刻交代佢打算點樣清空，讀者自然會跟住問：五百幾人，點樣一次過處理？"
+    },
+    {
+      "heading": "第 2 句",
+      "en": "The Democrat proposed to commute the sentences of every single one of the state’s 548 condemned prisoners to life without the possibility of parole.",
+      "zh": "呢位民主黨人建議，將州內五百四十八名死囚嘅刑期，全部改為終身監禁、不得假釋。",
+      "explanation": "鏡頭拉近少少，見到具體數字：五百四十八人。呢個數字唔係修辭，而係一份名單嘅長度。紐森係民主黨人，句子用「The Democrat」點明佢嘅黨派身份，語氣中性，好似記者在旁觀。\n\n關鍵動詞係「commute」，法律上指減刑、改判，唔係赦免，而係將原本嘅死刑改成另一種刑罰。「every single one」加重咗語氣，強調一個都唔漏。「life without the possibility of parole」即終身監禁、不得假釋，意思係餘生都要喺監獄入面。\n\n呢句承接上一句嘅「empty」，解釋咗清空嘅方法：唔係放人，而係逐個改判。語氣仍然克制，但「every single one」已經透出一種決心，亦為後面講「規模之大」鋪路。"
+    },
+    {
+      "heading": "第 3 句",
+      "en": "A number of governors before Newsom — in states like Illinois, Oregon and New Mexico — vacated their death rows in their waning days in office, but none on such a grand scale.",
+      "zh": "紐森之前，伊利諾伊、俄勒岡、新墨西哥等州嘅多位州長，都喺任期將盡之時清空咗死囚名單，但冇一個規模咁大。",
+      "explanation": "句子先退後一步，望返歷史。時間係「waning days in office」，即任期將盡、快將離任嘅日子；人物係幾位前任州長；地點係伊利諾伊、俄勒岡、新墨西哥等州。呢種時候做大事，往往帶住一種「趁仲有權」嘅意味。\n\n「vacated」指清空、騰空，同上一句嘅「empty」互相呼應。「on such a grand scale」即規模咁大，係全句嘅轉折：前面講有人做過，後面用「but none」一轉，突出紐森今次嘅份量。\n\n語氣係平實嘅比較，唔帶褒貶，但已經暗暗將紐森放喺一個更大嘅位置上。下一句就用「a single act of clemency」承接，講清楚呢個規模有幾大。"
+    },
+    {
+      "heading": "第 4 句",
+      "en": "With a single act of clemency, Newsom sought to spare the lives of more than a quarter of the nation’s condemned prisoners.",
+      "zh": "憑一次寬赦之舉，紐森試圖保住全國超過四分之一死囚嘅性命。",
+      "explanation": "呢句將鏡頭由加州拉到全國。動作係「a single act of clemency」，即一次寬赦、一次仁慈之舉；人物係紐森；對象係全國死囚入面超過四分之一嘅人。數字「more than a quarter」好具體，令人感到呢一次決定嘅重量。\n\n「clemency」係法律同政治用語，指寬大處理，可以包括減刑或赦免；「spare the lives」即保住性命，唔係抽象嘅仁慈，而係實實在在嘅生死。用「sought to」而唔係「did」，語氣留咗餘地，因為呢件事仲要面對法律挑戰。\n\n上一句講規模，呢句講影響範圍；下一句即刻用括號補一句「drew an immediate legal challenge」，好似行路時突然見到前面有欄杆，提醒讀者事情未定。"
+    },
+    {
+      "heading": "第 6 句",
+      "en": "Ron DeSantis, a Republican, thinned the ranks of his state’s death row, too — by signing a death warrant, on average, nearly every two weeks.",
+      "zh": "共和黨人德桑蒂斯亦都削減咗佢所在州嘅死囚人數——平均差唔多每兩星期就簽一張死刑執行令。",
+      "explanation": "鏡頭定喺佛州州長德桑蒂斯身上。句子點明佢係共和黨人，同上一段嘅民主黨人紐森形成對照。動作係「thinned the ranks」，即削減人數、令名單變薄；方法係「signing a death warrant」，簽署死刑執行令。\n\n「on average, nearly every two weeks」係全句最有力嘅地方：唔係一次過，而係密密咁、有節奏咁做。平均差唔多每兩星期一張，令人感到一種持續而冷靜嘅推進。用「too」字，表示佛州同加州一樣喺度處理死囚名單，但方向完全相反。\n\n上一句講「another project」，呢句就具體講呢個工程點樣進行。語氣平實，冇加形容詞去批判，只係將頻率擺出嚟，讓讀者自己感受。下一句就用全年數字承接。"
+    },
+    {
+      "heading": "第 7 句",
+      "en": "In 2026, Florida carried out 22 executions, more than all other states combined.",
+      "zh": "二〇二六年，佛州執行咗二十二宗死刑，多過其他所有州加埋。",
+      "explanation": "呢句用數字收束佛州嘅情況。時間係二〇二六年，動作係「carried out executions」，即執行死刑；數字係二十二宗。跟住用「more than all other states combined」作比較，即多過全國其他州加埋嘅總數。\n\n「carried out」係中性嘅行政用語，講嘅係實際執行，唔係判決；「combined」強調係其他州加埋一齊計。呢個比較令二十二呢個數字唔再只係一個數，而係一個比例上嘅懸殊。\n\n上一句講簽令嘅頻率，呢句講實際執行嘅結果，兩句一齊構成佛州嘅畫面。語氣仍然克制，但數字本身已經好有份量，亦為下一句講「矛盾嘅衝動」做好準備。"
+    },
+    {
+      "heading": "第 8 句",
+      "en": "Those contradictory impulses have come to define America’s approach to capital punishment.",
+      "zh": "呢啲互相矛盾嘅衝動，已經成為美國處理死刑嘅寫照。",
+      "explanation": "句子由具體數字退後一步，講一個整體判斷。時間係「have come to」，即逐漸變成、已經形成；主語係「those contradictory impulses」，指前面加州清空同佛州執行兩種相反嘅衝動。\n\n「define」即界定、成為……嘅特徵；「America’s approach to capital punishment」即美國對死刑嘅處理方式。呢句唔係講邊一邊啱，而係指出兩種力量同時存在，互相拉扯，構成今日嘅局面。\n\n語氣由敘事轉為觀察，但仍然平實，冇說教。上一句嘅數字係證據，呢句係歸納；下一句就回到紐森本人嘅說法，用佢嘅公開信去解釋其中一邊嘅理由。"
+    },
+    {
+      "heading": "第 9 句",
+      "en": "In an open letter to Californians in November, Newsom argued that even in the face of the most heinous crimes, the government still had no moral authority to take a life.",
+      "zh": "喺十一月寫畀加州人嘅一封公開信入面，紐森主張：即使面對最令人髮指嘅罪行，政府仍然冇道德權力去奪走一條生命。",
+      "explanation": "鏡頭轉到一封公開信。時間係十一月，對象係加州人，人物係紐森，動作係「argued」，即主張、論辯。呢度唔係法庭判詞，而係一封寫畀公眾嘅信，語氣帶住解釋同說服。\n\n「even in the face of the most heinous crimes」先承認罪行可以極之可惡；「heinous」指令人髮指、極度邪惡。跟住用「still」一轉，講政府「had no moral authority to take a life」，即冇道德上嘅權力去奪命。呢個「still」好要緊：唔係話罪行唔嚴重，而係話即使咁嚴重，政府都唔應該有權殺人。\n\n上一句講矛盾嘅衝動，呢句就交代其中一邊嘅理據。語氣平靜，但立場清楚；下一句用引號直接引佢嘅話，令讀者聽到佢自己嘅聲音。"
+    }
+  ],
+  "extras": [
+    {
+      "heading": "先一齊睇標題",
+      "text": "**中文標題：Support for Capital Punishment Is Waning. What Does That Mean for the Prisoners Left on Death Row?**\n\n標題講嘅係美國死刑政策近年出現嘅兩種相反走向。一邊係加州州長紐森提出，要將州內全部死囚嘅刑期改為終身監禁、不得假釋，等於一次過清空死囚名單。\n\n另一邊係佛州州長德桑蒂斯，喺二〇二六年簽咗大量死刑執行令，平均差唔多每兩星期就簽一張，全年執行咗二十二宗，多過其他州加埋。\n\n標題用「去與留」帶出一個問題：當死刑支持度慢慢減弱，仍然留喺死囚名單上嘅人，佢哋嘅命運會點？文章就係由呢個張力慢慢展開。",
+      "position": "before"
+    },
+    {
+      "heading": "第 5 句",
+      "text": "> (The move drew an immediate legal challenge.) A very different project, meanwhile, was already underway in Florida: Throughout 2026, Gov.\n\n**譯**：（呢個舉動即刻引來法律挑戰。）與此同時，佛州已經進行緊另一項好唔同嘅工程：成個二〇二六年，州長……\n\n括號入面一句好短，好似旁白輕輕提一句：呢個舉動即刻惹來法律挑戰。時間係「immediate」，動作係「drew」，即引來、招致；語氣冷靜，冇渲染，但已經交代咗事情唔會一帆風順。\n\n跟住「meanwhile」一轉，鏡頭由加州跳到佛州。「A very different project」即另一項好唔同嘅工程，用「project」而唔係「policy」，帶出一種有計劃、持續進行嘅感覺。「already underway」表示早已進行緊，唔係剛剛開始。\n\n呢句係全文嘅轉軸：一邊係清空，一邊係執行；一邊係法律挑戰，一邊係持續推進。句子喺「Gov.」度斷開，下一句先接上州長嘅名字，好似鏡頭慢慢移過去，等讀者睇清楚係邊個。",
+      "position": "after"
+    },
+    {
+      "heading": "第 10 句",
+      "text": "> “State-sanctioned killing is incompatible with California’s values, undermines the foundations of our legal system and diminishes each of us,” he wrote.\n\n**譯**：「國家批准嘅殺戮，同加州嘅價值觀不相容，削弱我哋法律體系嘅根基，亦貶損我哋每一個人。」佢寫道。\n\n呢句係直接引述，引號入面係紐森自己嘅話。主語係「state-sanctioned killing」，即由國家批准、授權嘅殺戮；動詞有三個，層層推進：「is incompatible with」講同加州價值觀不相容，「undermines」講削弱法律體系嘅根基，「diminishes」講貶損每一個人。\n\n「state-sanctioned」呢個詞好關鍵，佢將死刑由「懲罰罪犯」重新講成「國家殺人」，語氣就變咗。三個動詞由價值觀、制度，最後落到「each of us」，即每一個人，令呢件事唔再只係關於死囚，而係關於所有人。\n\n句子最後用「he wrote」收尾，好似輕輕合上一封信。全文由加州清空、佛州執行，走到呢句，兩邊嘅理由都擺咗出嚟，但作者冇替讀者下結論，只係將聲音留低。\n\n\n- **death row**：監獄入面關押死囚嘅區域，亦泛指等候執行死刑嘅囚犯名單。\n- **commute**：法律上指減刑或改判，將原本嘅刑罰換成另一種。\n- **clemency**：寬大處理，法律上指減刑或赦免等仁慈之舉。\n- **death warrant**：死刑執行令，簽署後即可安排執行。\n- **capital punishment**：死刑。\n- **heinous**：極度邪惡、令人髮指。\n- **state-sanctioned**：由國家批准或授權嘅。",
+      "position": "after"
+    },
+    {
+      "heading": "讀完連返埋",
+      "text": "文章由加州州長紐森提出清空死囚名單講起，對照佛州州長德桑蒂斯密密簽署執行令、全年執行二十二宗死刑，呈現美國死刑政策兩種相反走向。作者唔急住判斷，只係將數字、行動同紐森公開信嘅理據並置，讓讀者自己睇清楚呢個矛盾局面。",
+      "position": "after"
+    }
+  ],
+  "glossary": [
+    {
+      "word": "death row",
+      "note": "監獄入面關押死囚嘅區域，亦泛指等候執行死刑嘅囚犯名單。"
+    },
+    {
+      "word": "commute",
+      "note": "法律上指減刑或改判，將原本嘅刑罰換成另一種。"
+    },
+    {
+      "word": "clemency",
+      "note": "寬大處理，法律上指減刑或赦免等仁慈之舉。"
+    },
+    {
+      "word": "death warrant",
+      "note": "死刑執行令，簽署後即可安排執行。"
+    },
+    {
+      "word": "capital punishment",
+      "note": "死刑。"
+    },
+    {
+      "word": "heinous",
+      "note": "極度邪惡、令人髮指。"
+    },
+    {
+      "word": "state-sanctioned",
+      "note": "由國家批准或授權嘅。"
+    }
+  ]
+}
