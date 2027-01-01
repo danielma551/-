@@ -3,7 +3,7 @@
 
 import { BookData } from './storage'
 import { getAllBooksFromIDB, saveBookToIDB } from './bookDB'
-import { loadDailyManifest, loadDailyArticle, mergeDailyReading, readingDate } from './dailyReading'
+import { loadDailyManifest, loadDailyArticle, mergeDailyReading, readingDate, readingDateAhead } from './dailyReading'
 import { fetchRecentReading, rewriteRecentSource, savedRecentSource } from './recentReading'
 import { canonicalNewsUrl } from './recentNews'
 
@@ -162,7 +162,7 @@ let publishedQueue: Promise<unknown> = Promise.resolve()
 export function syncPublishedReadings(date?: string): Promise<{ book: BookData; startIndex: number; date: string; changed: boolean } | null> {
   const operation = publishedQueue.then(async () => {
     const manifest = await loadDailyManifest()
-    const entries = manifest.articles.filter(entry => entry.date <= readingDate())
+    const entries = manifest.articles.filter(entry => entry.date <= readingDateAhead(1))
     const selected = date ? entries.find(entry => entry.date === date) : entries[0]
     if (!selected) {
       if (date) throw new Error('未找到這個日期的陪讀文章')
