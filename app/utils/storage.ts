@@ -13,6 +13,10 @@ export interface ChapterMark {
   date?: number   // 文章發布時間（ms），專欄文章用
   externalArticleId?: string   // 每日陪讀的穩定 ID，用於避免重複追加
   externalRevision?: string    // 同日修訂版本
+  externalSourceUrl?: string   // 一鍵新增按原文URL去重，不含同步憑據
+  externalPublishedDate?: string
+  externalSource?: string
+  externalCoverage?: 'public-rss-summary'
 }
 
 export interface BookData {

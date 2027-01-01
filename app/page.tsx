@@ -36,7 +36,7 @@ import { parseEpubClientSide } from './utils/epubParser'
 import { addTrack, addYouTubeTrack, listTracks, deleteTrack, MusicTrack } from './utils/musicDB'
 import CharacterGraph from './components/CharacterGraph'
 import NotesPanel from './components/NotesPanel'
-import { EXTERNAL_BOOK_ID, syncPublishedReadings } from './utils/externalReading'
+import { EXTERNAL_BOOK_ID, syncPublishedReadings, addRecentReading } from './utils/externalReading'
 import { dailyFolderContents, loadDailyManifest, readingDate, type DailyReadingMeta } from './utils/dailyReading'
 import { openReviewBook } from './utils/reviewBook'
 import { deleteBookAudio } from './utils/bookAudioDB'
@@ -286,6 +286,10 @@ export default function Home() {
   const [openFolder, setOpenFolder] = useState<'audio' | 'daily' | null>(null)
   const audioBooks = savedBooks.filter(isAudioBook)
   const [dailyEntries, setDailyEntries] = useState<DailyReadingMeta[]>([])
+  const addingRecent = useRef(false)
+  const [recentBusy, setRecentBusy] = useState(false)
+  const [recentMessage, setRecentMessage] = useState('')
+  const [recentError, setRecentError] = useState(false)
   const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'error'>('loading')
   const externalBook = savedBooks.find(book => book.id === EXTERNAL_BOOK_ID)
   const dailyRows = dailyFolderContents(dailyEntries, externalBook)
@@ -597,7 +601,7 @@ export default function Home() {
 
   // 每日外刊：先同步任務整理好的文章，再沿用原本的逐句閱讀器。
   const handleDailyExternal = async (date?: string) => {
-    if (extStatus === 'loading') return
+    if (extStatus === 'loading' || addingRecent.current) return
     try {
       setExtStatus('loading')
       const status = await syncNow({ pullOnly: true })
@@ -611,6 +615,35 @@ export default function Home() {
       alert(e instanceof Error ? e.message : '讀取陪讀文章失敗，請稍後再試')
     } finally {
       setExtStatus('idle')
+    }
+  }
+
+  const handleAddRecent = async () => {
+    if (addingRecent.current || extStatus === 'loading') return
+    const key = deepseekKey || localStorage.getItem('deepseek-api-key') || ''
+    if (!key.trim()) {
+      setRecentError(true)
+      setRecentMessage('請先在「工具 → Vision OCR / 設定」設定 DeepSeek API key。只需設定一次，之後即可一鍵新增。')
+      return
+    }
+    addingRecent.current = true
+    setRecentBusy(true)
+    setRecentError(false)
+    try {
+      setRecentMessage('正在同步書架，避免重複新增…')
+      const status = await syncNow({ pullOnly: true })
+      if (status.state === 'error') throw new Error('雲端同步暫時失敗，為免覆蓋書架，今次未新增文章。')
+      const result = await addRecentReading(key, dailyEntries.map(entry => entry.url), setRecentMessage)
+      await getAllBooksFromIDB().then(setSavedBooks)
+      scheduleSync(800)
+      setRecentMessage('已收入書架；沿用原有同步及逐句閱讀。')
+      openDailyInReader(result.book, result.startIndex)
+    } catch (error) {
+      setRecentError(true)
+      setRecentMessage(error instanceof Error ? error.message : '新增未能完成，原有文章保留。')
+    } finally {
+      addingRecent.current = false
+      setRecentBusy(false)
     }
   }
 
@@ -1259,6 +1292,15 @@ export default function Home() {
                 <span className="text-sm text-gray-500">{dailyRows.length} 篇</span>
                 <a href="/daily-reading" className="ml-auto text-sm text-teal-800 hover:underline">文章庫及下載</a>
               </div>
+              <div className="mb-5 rounded-2xl border border-teal-200 bg-teal-50 p-4">
+                <button type="button" onClick={() => void handleAddRecent()} disabled={recentBusy || extStatus === 'loading'}
+                  className="rounded-xl bg-teal-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-50">
+                  {recentBusy ? '正在新增…' : '＋ 新增近期文章'}
+                </button>
+                <p className="mt-2 text-xs leading-6 text-teal-900">一按即選未讀新文：48小時內優先，最遠7日。公開標題及摘要陪讀（非全文），用已設定的DeepSeek整理，會產生API用量，收入原有同步書架。</p>
+                {recentMessage && <p role={recentError ? 'alert' : 'status'} aria-live="polite" className={`mt-2 text-sm leading-6 ${recentError ? 'text-red-800' : 'text-teal-900'}`}>{recentMessage}</p>}
+                {recentError && !deepseekKey && <button type="button" className="mt-2 text-sm font-medium text-teal-900 underline" onClick={() => { setVisionKeyInput(visionApiKey); setDeepseekKeyInput(deepseekKey); setShowVisionSettings(true) }}>打開AI設定</button>}
+              </div>
               {catalogState === 'error' && <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">未能載入最新目錄，仍可閱讀已儲存的章節。 <button type="button" className="underline" onClick={() => setCatalogRefresh(n => n + 1)}>重試</button></p>}
               {dailyRows.length === 0 && <p role="status" className="py-10 text-center text-sm text-gray-500">{catalogState === 'loading' ? '正在讀取目錄…' : '暫時未有外刊文章'}</p>}
               <ul className="space-y-3">
@@ -1271,18 +1313,20 @@ export default function Home() {
                       {row.date && <time dateTime={row.date}>{row.date}</time>}
                       {row.entry && <span>{row.entry.source} · {row.entry.sentenceCount} 句</span>}
                       {row.entry?.verification === 'unverified' && <span className="text-amber-800">來源待核實</span>}
+                      {row.coverage === 'public-rss-summary' && <span className="text-teal-800">{row.source} · 公開摘要陪讀（非全文）</span>}
                       <span className="ml-auto">{saved ? '已收入書架' : '未收入書架'}</span>
                     </div>
                     <h3 className="mt-2 font-semibold leading-7 text-gray-900">{row.title}</h3>
                     {row.entry && <p lang="en" className="mt-1 font-serif text-sm leading-6 text-stone-600">{row.entry.title}</p>}
                     <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
-                      <button type="button" disabled={extStatus === 'loading'} className="rounded-lg bg-teal-800 px-4 py-2 text-white hover:bg-teal-900 disabled:opacity-50"
+                      <button type="button" disabled={extStatus === 'loading' || recentBusy} className="rounded-lg bg-teal-800 px-4 py-2 text-white hover:bg-teal-900 disabled:opacity-50"
                         onClick={() => {
                           if (newer && row.entry) void handleDailyExternal(row.entry.date)
                           else if (saved && row.startIndex !== undefined) void handleOpenDailyChapter(row.startIndex)
                           else if (row.entry) void handleDailyExternal(row.entry.date)
                         }}>{newer ? '更新並閱讀' : saved ? '逐句閱讀' : (extStatus === 'loading' ? '正在收入…' : '收入書架並閱讀')}</button>
                       {row.entry && <a className="text-teal-800 hover:underline" href={`/daily-reading?date=${row.date}`}>查看全文</a>}
+                      {!row.entry && row.sourceUrl && <a className="text-teal-800 hover:underline" href={row.sourceUrl} target="_blank" rel="noopener noreferrer">原文連結</a>}
                     </div>
                   </li>
                 })}

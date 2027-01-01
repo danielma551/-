@@ -15,6 +15,7 @@ export interface DailyReadingMeta {
   articlePath: string
   markdownPath: string
   revision: string
+  coverage?: 'public-rss-summary'
 }
 export interface DailyReadingArticle extends DailyReadingMeta {
   sections: { heading: string; en: string; zh?: string; explanation: string }[]
@@ -26,15 +27,17 @@ export interface DailyReadingManifest { schemaVersion: 1; articles: DailyReading
 // A shelf folder is a view over existing chapters, not another book to sync.
 export function dailyFolderContents(entries: DailyReadingMeta[], book?: BookData) {
   const byId = new Map(entries.map(entry => [entry.id, entry]))
-  const rows: { key: string; title: string; date: string; startIndex?: number; entry?: DailyReadingMeta }[] = []
+  const rows: { key: string; title: string; date: string; startIndex?: number; entry?: DailyReadingMeta;
+    sourceUrl?: string; source?: string; coverage?: 'public-rss-summary' }[] = []
   const chapters = book?.chapters || []
   for (const chapter of [...chapters].reverse()) {
     const id = chapter.externalArticleId
     const entry = id ? byId.get(id) : undefined
     if (id) byId.delete(id)
     rows.push({ key: `chapter-${chapter.startIndex}`, title: entry?.titleZh || chapter.title,
-      date: entry?.date || id?.match(/^daily-(\d{4}-\d{2}-\d{2})$/)?.[1] || '',
-      startIndex: chapter.startIndex, entry })
+      date: entry?.date || chapter.externalPublishedDate || id?.match(/^daily-(\d{4}-\d{2}-\d{2})$/)?.[1] || '',
+      startIndex: chapter.startIndex, entry, sourceUrl: chapter.externalSourceUrl,
+      source: chapter.externalSource, coverage: chapter.externalCoverage })
   }
   if (book?.sentences.length && !chapters.length) {
     rows.push({ key: 'legacy', title: book.title, date: '', startIndex: 0 })
@@ -135,7 +138,9 @@ export function mergeDailyReading(book: BookData, article: DailyReadingArticle):
   const endIndex = chapterIndex < 0 ? startIndex : (chapters[chapterIndex + 1]?.startIndex ?? book.sentences.length)
   const difference = cards.length - (endIndex - startIndex)
   const chapter: ChapterMark = { title: `${article.date} ${article.titleZh}`, startIndex,
-    externalArticleId: article.id, externalRevision: article.revision }
+    externalArticleId: article.id, externalRevision: article.revision,
+    externalSourceUrl: article.url, externalPublishedDate: article.publishedDate,
+    externalSource: article.source, ...(article.coverage ? { externalCoverage: article.coverage } : {}) }
   if (chapterIndex < 0) chapters.push(chapter)
   else {
     chapters[chapterIndex] = chapter

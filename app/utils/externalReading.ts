@@ -4,6 +4,8 @@
 import { BookData } from './storage'
 import { getAllBooksFromIDB, saveBookToIDB } from './bookDB'
 import { loadDailyManifest, loadDailyArticle, mergeDailyReading, readingDate } from './dailyReading'
+import { fetchRecentReading } from './recentReading'
+import { canonicalNewsUrl } from './recentNews'
 
 export const EXTERNAL_BOOK_ID = 'external-reading'
 const BOOK_TITLE = '外刊'
@@ -192,6 +194,32 @@ export function syncPublishedReadings(date?: string): Promise<{ book: BookData; 
     const chapter = book.chapters?.find(item => item.externalArticleId === selected.id)
     if (!chapter) throw new Error('文章未能加入閱讀器，請重試')
     return { book, startIndex: chapter.startIndex, date: selected.date, changed }
+  })
+  publishedQueue = operation.catch(() => undefined)
+  return operation
+}
+
+// Shares the same write queue as scheduled readings; only a complete validated lesson is saved.
+export function addRecentReading(apiKey: string, excludeUrls: string[], onStage: (stage: string) => void): Promise<{ book: BookData; startIndex: number }> {
+  const operation = publishedQueue.then(async () => {
+    const existing = (await getAllBooksFromIDB()).find(book => book.id === EXTERNAL_BOOK_ID)
+    const excluded = [...excludeUrls, ...(existing?.chapters || []).map(chapter => chapter.externalSourceUrl || '').filter(Boolean)]
+    const article = await fetchRecentReading(excluded, apiKey, onStage)
+    // Re-read after the network/model calls so background sync cannot be overwritten by an old snapshot.
+    const now = Date.now()
+    const book: BookData = (await getAllBooksFromIDB()).find(item => item.id === EXTERNAL_BOOK_ID) || {
+      id: EXTERNAL_BOOK_ID, title: BOOK_TITLE, sentences: [], currentIndex: 0,
+      uploadDate: now, lastReadDate: now, coverColor: '#0f766e', chapters: [],
+    }
+    const duplicate = book.chapters?.find(chapter => chapter.externalArticleId === article.id ||
+      (chapter.externalSourceUrl && canonicalNewsUrl(chapter.externalSourceUrl) === canonicalNewsUrl(article.url)))
+    if (duplicate) return { book, startIndex: duplicate.startIndex }
+    const merged = mergeDailyReading(book, article)
+    const updated = { ...merged.book, lastReadDate: now }
+    onStage('正在收入書架…')
+    await saveBookToIDB(updated)
+    saveGlossary(article.glossary)
+    return { book: updated, startIndex: merged.startIndex }
   })
   publishedQueue = operation.catch(() => undefined)
   return operation
