@@ -620,14 +620,19 @@ export default function Home() {
 
   const handleAddRecent = async (rewriteId?: string) => {
     if (addingRecent.current || extStatus === 'loading') return
-    // 優先用「每日外刊」嘅全文精讀；已加入晒先用 RSS 摘要
+    // 必須加入「每日外刊」全文：按日期，攞下一日未加入嘅
     if (!rewriteId) {
       const savedDailyIds = new Set((externalBook?.chapters || []).map(ch => ch.externalArticleId).filter(Boolean))
-      const nextDaily = dailyEntries.find(entry => !savedDailyIds.has(entry.id))
-      if (nextDaily) {
-        await handleDailyExternal(nextDaily.date)
+      const nextDaily = dailyEntries
+        .filter(entry => !savedDailyIds.has(entry.id))
+        .sort((a, b) => a.date.localeCompare(b.date))[0]
+      if (!nextDaily) {
+        setRecentError(false)
+        setRecentMessage('每日外刊全文文章已經全部加入，等下一日有新文章再撳。')
         return
       }
+      await handleDailyExternal(nextDaily.date)
+      return
     }
     const key = deepseekKey || localStorage.getItem('deepseek-api-key') || ''
     if (!key.trim()) {
@@ -1311,7 +1316,7 @@ export default function Home() {
                   className="rounded-xl bg-teal-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-50">
                   {recentBusy ? '正在整理陪讀…' : '＋ 新增近期文章'}
                 </button>
-                <p className="mt-2 text-xs leading-6 text-teal-900">會優先加入下方「每日外刊」嘅全文精讀（較長、逐句陪讀）；如果全文已經加入晒，先會用公開RSS摘要（最多80詞、較短）。48小時內優先，最遠7日。用已設定嘅DeepSeek會產生API用量；來源不足時不會由AI補作原文。</p>
+                <p className="mt-2 text-xs leading-6 text-teal-900">只會加入下方「每日外刊」嘅全文精讀（較長、逐句陪讀）；如果嗰日已經加入，會加下一日。唔會用RSS摘要。</p>
                 {recentMessage && <p role={recentError ? 'alert' : 'status'} aria-live="polite" className={`mt-2 text-sm leading-6 ${recentError ? 'text-red-800' : 'text-teal-900'}`}>{recentMessage}</p>}
                 {recentError && !deepseekKey && <button type="button" className="mt-2 text-sm font-medium text-teal-900 underline" onClick={() => { setVisionKeyInput(visionApiKey); setDeepseekKeyInput(deepseekKey); setShowVisionSettings(true) }}>打開AI設定</button>}
               </div>
