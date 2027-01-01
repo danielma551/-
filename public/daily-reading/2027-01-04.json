@@ -1,0 +1,114 @@
+{
+  "id": "daily-2027-01-04",
+  "date": "2027-01-04",
+  "title": "Meet Kelvin – the thousand-kilometre wave you’ve never heard of",
+  "titleZh": "遇見開爾文：你從未聽聞的千里長浪",
+  "source": "The Conversation",
+  "publishedDate": "2027-01-01",
+  "authors": [
+    "Navid Constantinou, Senior Lecturer, The University of Melbourne"
+  ],
+  "url": "https://theconversation.com/meet-kelvin-the-thousand-kilometre-wave-youve-never-heard-of-298362",
+  "verification": "unverified",
+  "notice": "來源：The Conversation（免費全文）。以原文頁所載資料為準；翻譯與講解由 AI 整理，未經人工核閱。",
+  "sentenceCount": 10,
+  "articlePath": "/daily-reading/2027-01-04.json",
+  "markdownPath": "/daily-reading/2027-01-04.md",
+  "revision": "0eb2aca69d6eb81b",
+  "sections": [
+    {
+      "heading": "第 1 句",
+      "en": "Some of the largest waves on Earth are not those you might see breaking on the beach this summer.",
+      "zh": "地球上最大嘅一啲波浪，並唔係你今年夏天可能喺沙灘見到嗰啲拍岸嘅浪。",
+      "explanation": "想像一下夏日嘅沙灘，陽光曬住沙粒，海浪一排排湧上嚟，喺岸邊碎成白色泡沫。呢個畫面好自然，我哋通常就係咁樣理解「波浪」兩個字。但作者一開頭就輕輕撥開呢個印象，話地球上最大嘅波浪，唔係沙灘上見到嗰種。\n\n句子用「not those you might see」呢個講法，語氣好從容，唔係要否定你嘅經驗，而係邀請你諗深一層：波浪唔止係眼前拍到岸嘅白頭浪。佢將「最大」同「見到」分開，暗示有啲波大得超乎日常視野，你根本唔會喺沙灘上認得佢。\n\n呢句係全文嘅入口，好似一個人企喺岸邊，先講一句「你以為嘅浪，其實唔係最大嗰種」，然後先慢慢帶你行入去。下一句就會揭示呢啲波有幾長、有幾大影響，所以呢句嘅作用係先鬆開讀者嘅固有想法，等後面嘅內容有空間入嚟。"
+    },
+    {
+      "heading": "第 2 句",
+      "en": "But these waves can stretch for thousands of kilometres, alter the temperature of the ocean and have a huge effect on coastal flooding.",
+      "zh": "但呢啲波浪可以延伸幾千公里，改變海洋嘅溫度，並且對沿岸水浸有巨大影響。",
+      "explanation": "上一句講咗「唔係沙灘上見到嗰種」，呢一句就跟住用「But」轉入正題，好似鏡頭由岸邊慢慢拉遠，見到一條橫跨幾千公里嘅水線。你可以想像嗰種波唔係一下子拍埋嚟，而係好長好長，靜靜咁鋪喺海面，一路延伸出去。\n\n「stretch for thousands of kilometres」係講長度，唔係高度；「alter the temperature of the ocean」講佢會改變海水溫度；「have a huge effect on coastal flooding」就講佢同沿岸水浸有關。三個並列嘅動作，由空間講到溫度，再講到人嘅生活，語氣平實，但份量一步一步加重。\n\n呢句承接上一句嘅「最大」，具體講出呢啲波有幾大：唔係高，而係長；唔係一時，而係會影響水溫同水浸。作者用「can」而唔係「will」，留咗餘地，語氣克制。跟住下一句就會講當佢埋岸時，海平面會點樣升，所以呢句係先鋪好長度同影響嘅底。"
+    },
+    {
+      "heading": "第 3 句",
+      "en": "When one arrives on shore, the sea level at the coast rises for days or weeks.",
+      "zh": "當其中一個到達岸邊，沿岸嘅海平面會上升幾日甚至幾星期。",
+      "explanation": "鏡頭由廣闊海面收到岸邊。你可以想像一個沿海小鎮，海水唔係一下子湧上嚟，而係慢慢升高，一日、兩日，甚至幾個星期都維持喺高位。碼頭嘅水位線高咗，低窪地方開始滲水，但海面睇落又唔似有巨浪。\n\n「arrives on shore」講嘅係波到達岸邊；「rises for days or weeks」係關鍵，重點唔係升得幾高，而係升得幾耐。呢種「耐」同一般風暴潮好唔同，所以作者用「days or weeks」呢個時間跨度，令讀者明白佢係一種慢而持久嘅現象。\n\n呢句接住上一句嘅「coastal flooding」，具體講水浸係點樣發生：唔係一瞬間嘅衝擊，而係海平面持續偏高。語氣仍然平實，好似記錄一個觀察。下一句就會交代呢種波嘅名同來歷，所以呢句係先將現象講清楚，再帶出名字。"
+    },
+    {
+      "heading": "第 4 句",
+      "en": "Named after the 19th century physicist Lord William Kelvin, who first described this unique wave phenomena in 1879, Kelvin waves are a little-known but influential type of wave.",
+      "zh": "以十九世紀物理學家威廉·開爾文勳爵命名——佢喺一八七九年首次描述呢種獨特嘅波浪現象——開爾文波係一種鮮為人知但影響深遠嘅波浪。",
+      "explanation": "呢一句好似喺岸邊嘅觀察之後，有人翻開一本舊書，指住一個名字同一個年份。十九世紀、一八七九年、威廉·開爾文勳爵，呢幾個字帶住一種舊時代嘅氣味，但作者冇刻意渲染，只係平實咁交代來歷。\n\n「Named after」講明個名嘅來源；「first described」講佢係最早描述呢種現象嘅人；「little-known but influential」係全句嘅重心，用「but」將「少人知」同「影響大」並置，語氣有少少反差，但唔誇張。呢種寫法好似一個人靜靜咁講：呢樣嘢你未必聽過，但佢一直喺度發揮作用。\n\n呢句承接上一句嘅現象描述，正式俾咗個名佢，亦交代咗歷史背景。由呢度開始，文章就由「你見到嘅現象」轉入「呢種波係乜嘢」。下一句會講到今年夏天嘅厄爾尼諾同加州嘅新聞，所以呢句係一個過渡，將舊知識同眼前嘅事連埋一齊。"
+    },
+    {
+      "heading": "第 5 句",
+      "en": "And with one of the strongest El Niños on record this summer , Kelvin waves are already making headlines in places like California, where they have driven sea levels higher and caused coastal flooding.",
+      "zh": "而隨住今年夏天有紀錄以來最強嘅厄爾尼諾之一，開爾文波已經喺加州等地成為新聞頭條，喺嗰度推高海平面並造成沿岸水浸。",
+      "explanation": "時間由一八七九年拉返到今年夏天。你可以想像加州沿岸嘅新聞畫面：海水漲到碼頭邊，低窪街道有積水，記者企喺岸邊報導。作者用「already making headlines」呢個講法，語氣唔係驚呼，而係指出呢件事已經發生緊，唔係遙遠嘅理論。\n\n「one of the strongest El Niños on record」講厄爾尼諾嘅強度；「on record」係有紀錄以來；「driven sea levels higher」同「caused coastal flooding」就具體講出影響。呢幾個詞連埋一齊，令讀者明白開爾文波唔係書本上嘅名詞，而係同今年夏天嘅天氣同水浸直接有關。\n\n呢句接住上一句嘅「influential」，用加州嘅例子證明佢有幾影響。由歷史講到新聞，由抽象講到具體，作者嘅行文好似慢慢行到岸邊，指住海水話你知：呢個就係開爾文波做嘅事。下一句會返去講開爾文波嘅基本成因，所以呢句係先引起注意，再解釋原理。"
+    },
+    {
+      "heading": "第 6 句",
+      "en": "Kelvin waves are giant, slow ocean waves set off by shifts in the wind.",
+      "zh": "開爾文波係由風向轉變所引發嘅巨大而緩慢嘅海洋波浪。",
+      "explanation": "呢一句好似將鏡頭由新聞畫面拉返去海面，靜靜咁睇風點樣吹過水面。風向一轉，海水就跟住移動，但唔係即刻翻起白浪，而係慢慢形成一種巨大嘅波動。作者用「giant, slow」兩個形容詞並排，一快一慢嘅對比冇咗，剩低嘅係一種又大又慢嘅形象。\n\n「set off by」係由……引發；「shifts in the wind」係風向嘅轉變。呢個講法好平實，冇用複雜嘅科學術語，而係用日常嘅「風轉向」去解釋。讀者可以想像風由東轉西，或者由西轉東，海水就跟住郁，但郁得好慢。\n\n呢句承接上一句嘅新聞例子，返去講開爾文波嘅基本成因，好似一個人講完眼前嘅事，再慢慢解釋背後嘅道理。下一句會具體講風點樣推水、形成「隆起」，所以呢句係一個總起，先講「風轉向」呢個關鍵。"
+    },
+    {
+      "heading": "第 7 句",
+      "en": "As the wind changes, it pushes water around, creating a “bulge” of extra water that travels across the ocean.",
+      "zh": "當風改變，佢會推郁海水，形成一個「隆起」嘅多餘海水，然後橫越海洋移動。",
+      "explanation": "你可以想像一隻手喺水面輕輕一推，水唔會即刻散開，而係形成一個微微鼓起嘅水包，然後慢慢向前移。作者用「bulge」呢個字，仲加咗引號，好似怕讀者誤會係一個好誇張嘅隆起，所以特別標明佢係一個講法。\n\n「pushes water around」係推郁海水；「a “bulge” of extra water」係多出嚟嘅海水形成嘅隆起；「travels across the ocean」係橫越海洋移動。呢幾個動作連埋一齊，令讀者明白開爾文波唔係一個定住嘅水包，而係一個會行嘅水包。\n\n呢句接住上一句嘅「shifts in the wind」，具體講風點樣令水形成隆起。語氣仍然平實，好似一個人用手指喺水面比劃，慢慢解釋。下一句會講呢個隆起有幾高、有幾長，所以呢句係先講形成過程，再講尺寸。"
+    },
+    {
+      "heading": "第 8 句",
+      "en": "A few centimetres high at the surface but thousands of kilometres long, this wave raises the sea level for weeks as it passes.",
+      "zh": "喺海面只有幾厘米高，但長達幾千公里，呢個波浪經過時會令海平面上升幾個星期。",
+      "explanation": "呢一句將尺寸講得好清楚：高度只有幾厘米，長度卻有幾千公里。你可以想像一條好長好長嘅水線，喺海面微微鼓起，你喺岸邊根本睇唔出佢有幾高，但佢經過嘅時候，海水會持續偏高幾個星期。\n\n「a few centimetres high」同「thousands of kilometres long」形成一個好大嘅對比，作者用「but」將兩者連埋，語氣平淡，但個對比本身已經好有力量。「raises the sea level for weeks」係關鍵，講嘅唔係一下子升，而係持續一段時間。\n\n呢句接住上一句嘅「bulge」，具體講呢個隆起有幾高、有幾長、持續幾耐。由形成講到尺寸，再由尺寸講到影響，作者嘅行文好似慢慢行近岸邊，指住水位線話你知：就係咁樣升幾個星期。下一句會講熱帶地區嘅開爾文波係常客，所以呢句係先將特徵講完。"
+    },
+    {
+      "heading": "第 9 句",
+      "en": "In the tropics, Kelvin waves are a regular feature – several pass through every year .",
+      "zh": "喺熱帶地區，開爾文波係一種常見現象——每年有幾個經過。",
+      "explanation": "鏡頭由岸邊轉去熱帶海面。你可以想像一片溫暖嘅海水，風穩定咁吹，海面間中會有一個好長嘅水包慢慢經過。作者用「regular feature」呢個講法，語氣好似講緊一個地方嘅日常風景，唔係罕見嘅奇觀。\n\n「In the tropics」係熱帶地區；「a regular feature」係常見嘅現象；「several pass through every year」講每年有幾個經過。呢幾個字連埋一齊，令讀者明白開爾文波喺熱帶唔係新聞，而係一種規律性嘅事。\n\n呢句承接上一句嘅特徵描述，將範圍由一般海洋收到熱帶，講佢喺嗰度有幾常見。語氣由解釋轉為陳述，好似一個人講完原理之後，補一句「其實呢啲波成日都有」。下一句會講貿易風點樣堆積暖水，所以呢句係先講常態，再講成因。"
+    },
+    {
+      "heading": "第 10 句",
+      "en": "The trade winds, which usually blow from east to west, pile warm water up off Indonesia and northern Australia.",
+      "zh": "貿易風通常由東向西吹，會將暖水堆積喺印尼同澳洲北部對開嘅海域。",
+      "explanation": "呢一句好似將鏡頭放喺熱帶海面，見到風由東向西穩定咁吹，海水被推住向西行，慢慢喺印尼同澳洲北部對開堆積起嚟。你可以想像嗰片海水比周圍暖，水面亦微微偏高。\n\n「trade winds」係貿易風；「usually blow from east to west」講佢通常嘅方向；「pile warm water up」係將暖水堆積起嚟；「off Indonesia and northern Australia」係喺印尼同澳洲北部對開嘅海域。呢幾個詞連埋一齊，令讀者明白風同暖水堆積之間嘅關係。\n\n呢句接住上一句嘅「regular feature」，解釋熱帶開爾文波同貿易風嘅關係。作者用「usually」留咗餘地，語氣平實，好似一個人講緊一個常見嘅自然現象。由呢度開始，文章會繼續講風嘅變化點樣影響暖水同波浪，所以呢句係先鋪好熱帶海洋嘅背景。\n\n\n- **Kelvin waves**：開爾文波，一種由風向轉變引發、橫跨幾千公里、令海平面持續上升嘅長浪。\n- **El Niños**：厄爾尼諾現象，指赤道太平洋海水異常變暖嘅氣候現象。\n- **trade winds**：貿易風，熱帶地區通常由東向西吹嘅風。\n- **coastal flooding**：沿岸地區因為海水升高而出現嘅水浸。\n- **bulge**：隆起、鼓出嘅部分，喺呢度指海面多出嚟嘅水。"
+    }
+  ],
+  "extras": [
+    {
+      "heading": "先一齊睇標題",
+      "text": "**中文標題：遇見開爾文：你從未聽聞的千里長浪**\n\n開爾文波唔係沙灘上捲起嘅白頭浪，而係一種橫跨幾千公里、慢吞吞咁推高海平面嘅長浪。\n\n佢個名嚟自十九世紀物理學家開爾文勳爵，一八七九年佢首先描述呢種現象。\n\n呢種波同風嘅轉變有關，會令海水形成一個「隆起」，然後慢慢傳播開去。\n\n今年夏天厄爾尼諾強勁，開爾文波已經喺加州等地推高海平面、造成沿岸水浸，所以值得我哋慢慢認識。",
+      "position": "before"
+    },
+    {
+      "heading": "讀完連返埋",
+      "text": "文章由沙灘上常見嘅拍岸浪講起，帶出開爾文波呢種鮮為人知但影響深遠嘅長浪：佢由風向轉變引發，海面只升高幾厘米，卻可以延伸幾千公里，令沿岸海平面持續上升幾日甚至幾星期。今年夏天強厄爾尼諾之下，開爾文波已經喺加州等地造成水浸，而喺熱帶地區，佢其實係每年都會出現嘅常態，同貿易風堆積暖水嘅過程有關。",
+      "position": "after"
+    }
+  ],
+  "glossary": [
+    {
+      "word": "Kelvin waves",
+      "note": "開爾文波，一種由風向轉變引發、橫跨幾千公里、令海平面持續上升嘅長浪。"
+    },
+    {
+      "word": "El Niños",
+      "note": "厄爾尼諾現象，指赤道太平洋海水異常變暖嘅氣候現象。"
+    },
+    {
+      "word": "trade winds",
+      "note": "貿易風，熱帶地區通常由東向西吹嘅風。"
+    },
+    {
+      "word": "coastal flooding",
+      "note": "沿岸地區因為海水升高而出現嘅水浸。"
+    },
+    {
+      "word": "bulge",
+      "note": "隆起、鼓出嘅部分，喺呢度指海面多出嚟嘅水。"
+    }
+  ]
+}
