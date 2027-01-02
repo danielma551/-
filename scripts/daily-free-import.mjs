@@ -99,7 +99,7 @@ JSON 格式：
 規則：
 - sections 數量必須等於輸入 sentences 數量，index 由 0 開始，順序相同。
 - en 必須同輸入句子逐字一樣，唔可以改寫、刪減或加字。
-- 每句 explanation 寫 3-4 段、每段至少 60 中文字；第一段先帶讀者入情景（時間、人物、動作、光線、聲音），再講字面意思；中間揀 1-2 個影響理解嘅詞或搭配；最後連返前後句或標題，講語氣同作者點樣行去下一句。
+- 每句 explanation 寫 4-6 段、每段至少 80 中文字（合共約 500-800 字）；第一段先帶讀者入情景（時間、人物、動作、光線、聲音），再講字面意思；第二段揀 1-2 個影響理解嘅詞或搭配；第三段講句式（長短句、先後、留白）；第四段連返前後句或標題，講語氣同作者點樣行去下一句；可以加一段自擬英文例句示範（明示自擬、唔係原文）。
 - 語氣平實克制，唔好濫情、唔好說教、唔好硬加人生道理；唔好列點、唔好用「譯文」「詞彙」「語法」呢啲標籤。
 - 只可分析輸入提供嘅句子；唔好補寫原文冇嘅事實、數據、人物、引言。
 - 全部解釋用自然香港粵語、繁體字。`
@@ -109,7 +109,7 @@ async function callDeepSeek(key, model, title, source, sentences) {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     signal: AbortSignal.timeout(240000),
     body: JSON.stringify({
-      model, ...(model === 'deepseek-v4-flash' ? { thinking: { type: 'disabled' } } : {}), temperature: 0.4, max_tokens: 8000,
+      model, ...(model === 'deepseek-v4-flash' ? { thinking: { type: 'disabled' } } : {}), temperature: 0.4, max_tokens: 12000,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: SYSTEM },
@@ -158,7 +158,7 @@ async function main() {
         const obj = JSON.parse(content)
         if (!Array.isArray(obj.sections) || obj.sections.length !== sentences.length) { console.log(`  ! 段數 ${obj.sections && obj.sections.length} vs ${sentences.length}`); continue }
         const norm = v => String(v || '').replace(/\s+/g, ' ').trim()
-        const bad = obj.sections.findIndex((sec, i) => norm(sec.en) !== norm(sentences[i]) || !sec.zh || !sec.explanation)
+        const bad = obj.sections.findIndex((sec, i) => norm(sec.en) !== norm(sentences[i]) || !sec.zh || !sec.explanation || String(sec.explanation).replace(/\s/g, '').length < 420 || String(sec.explanation).split(/\n\s*\n/).filter(Boolean).length < 4)
         if (bad >= 0) { console.log(`  ! 第 ${bad + 1} 句唔對`); continue }
         lesson = obj
         break
