@@ -1,125 +1,154 @@
 {
   "id": "daily-2027-01-02",
   "date": "2027-01-02",
-  "title": "Lagos and Nairobi are emerging fashion cities. Where do designers find their inspiration?",
-  "titleZh": "拉各斯同奈羅比冒起成時裝城市，設計師嘅靈感從何而來？",
-  "source": "The Conversation",
+  "title": "Movie Ticket Sales Hit a 7-Year High. But the Celebration May Be Brief.",
+  "titleZh": "電影票房創七年新高，但慶祝未必長久",
+  "source": "The New York Times",
   "publishedDate": "2027-01-01",
   "authors": [
-    "Lauren England, Senior Lecturer in Creative Economies, King's College London"
+    "Brooks Barnes"
   ],
-  "url": "https://theconversation.com/lagos-and-nairobi-are-emerging-fashion-cities-where-do-designers-find-their-inspiration-297807",
-  "verification": "unverified",
-  "notice": "來源：The Conversation（免費全文）。以原文頁所載資料為準；翻譯與講解由 AI 整理，未經人工核閱。",
-  "sentenceCount": 12,
+  "url": "https://www.nytimes.com/2027/01/01/business/media/movie-ticket-sales-surge-2026.html",
+  "verification": "verified",
+  "notice": "付費牆所限，正文只可見首13句（7段），本導讀只分析首13句。標題、作者、日期及原文連結已於2027-01-02在原文頁核實；翻譯與講解由AI整理，未經人工核閱。",
+  "sentenceCount": 13,
   "articlePath": "/daily-reading/2027-01-02.json",
   "markdownPath": "/daily-reading/2027-01-02.md",
-  "revision": "8d668d5f6c0b95b3",
+  "revision": "0731aab2ad383cf4",
   "sections": [
     {
-      "heading": "第 1 句 · 四大時裝之都",
-      "en": "London, New York, Paris and Milan have long been seen as the fashion industry’s creative centres, setting trends that the rest of the world follows.",
-      "zh": "倫敦、紐約、巴黎同米蘭長久以來都被視為時裝業嘅創意中心，定下潮流，再由世界其他地方跟隨。",
-      "explanation": "呢句開門見山，列出四個大家都熟悉嘅城市，用「have long been seen as」呢個被動句式，講出一個存在咗好耐嘅普遍睇法。留意「have long been seen as」唔係話呢四個城市「係」創意中心，而係話佢哋「被視為」創意中心，呢個分別好微妙，暗示呢個只係一種觀感，未必係唯一事實。\n\n「setting trends that the rest of the world follows」用咗分詞短語，補充說明呢四個城市點樣成為中心——佢哋定潮流，其他地區就跟。呢度嘅「the rest of the world」同前面四個城市形成對比，暗地裏劃分出「中心」同「跟隨者」嘅關係，為後面幾句嘅反駁鋪路。\n\n成句語氣係陳述一個既有事實，但用字好謹慎，「seen as」同「follows」都帶出一種單向流動嘅感覺，好似時裝知識只係由西方向外輸出。讀者睇到呢度，會自然接受呢個框架，但作者其實係想之後打破佢。"
+      "heading": "第 1 句 · 先報喜：升了兩成",
+      "en": "After years of stagnation, movie ticket sales in North America surged 20 percent in 2026 — a spike fueled by superhero sequels, breakout originals and increased demand for premium screenings.",
+      "zh": "經歷多年停滯後，北美電影票房在2026年急升20%——這股升勢由超級英雄續集、突圍而出的原創電影，以及市場對高級放映格式的需求增加所帶動。",
+      "explanation": "開頭 **After years of stagnation** 係時間背景，先講之前有幾靜：好幾年都停滯不前。跟住先出重點——2026年北美戲票銷售急升20%。呢個次序好緊要，作者要先畀你知個起點有幾低，之後個升幅先顯得有份量。\n\n**surged** 解急升，比 rose 或 increased 有力，通常用嚟講價格、數字突然向上衝。**movie ticket sales** 就係我哋平時講嘅「票房」。\n\n破折號後面嘅 **a spike** 唔係另一件事，而係用一個名詞短語重新包裝前面嗰個20%升幅。**spike** 本義係尖刺，用喺數據度就係短時間內抽高。之後嘅 **fueled by** 係過去分詞短語，解「由……推動」，好似加咗燃料咁。作者跟住列三樣嘢：**superhero sequels**（超級英雄續集）、**breakout originals**（突圍而出嘅原創電影）、**increased demand for premium screenings**（對高級放映格式嘅需求增加）。**breakout** 用嚟形容原本唔被睇好、結果跑咗出嚟嘅作品；**premium screenings** 係指 IMAX、貴價座椅嗰類賣飛更貴嘅放映，唔係單講「高級場次」。三個並列成分用 and 連住，中間兩個用逗號隔開，讀嘅時候可以逐樣停一停。"
     },
     {
-      "heading": "第 2 句 · 知識由北向南輸出",
-      "en": "This gives the impression that fashion knowledge is created in the global north and exported elsewhere.",
-      "zh": "呢種情況令人覺得時裝知識係喺全球北方創造，再輸出到其他地方。",
-      "explanation": "「This gives the impression that」係一句好關鍵嘅過渡，佢將上一句嘅現象總結成一種「印象」，而唔係鐵一般嘅事實。用「impression」呢個字，已經暗暗提示作者唔完全認同呢個睇法，只係話呢個係大家容易有嘅感覺。\n\n「the global north」係一個社會科學常用詞，唔係單指地理上嘅北方，而係指歐美等發達地區；相對嘅「elsewhere」就係全球南方。呢句用「created」同「exported」兩個動詞，勾勒出一條由北向南嘅單向生產線，好似時裝知識係一件貨品，喺北方製造再賣去南方。\n\n呢種講法其實帶有批判意味，因為佢將複雜嘅文化交流簡化成單向輸出，忽略咗南方地區本身嘅創造力。作者用「gives the impression」而唔係「shows」，就係想讀者留意呢個只係一種錯覺，為下一句嘅轉折做好準備。"
+      "heading": "第 2 句 · 轉折：仍然在深坑裏",
+      "en": "But Hollywood is still digging itself out of a deep hole, with inflation-adjusted ticket sales 29 percent below prepandemic levels.",
+      "zh": "但荷里活仍然要奮力從深坑中爬出來：經通脹調整後的票房，仍比疫情前低29%。",
+      "explanation": "第一句先講升20%，呢句即刻用 **But** 拉返你返嚟。**still** 係關鍵字：仍然、仲未。即係話情況有改善，但未解決。\n\n**digging itself out of a deep hole** 係一個比喻，字面係「從深坑裏把自己掘返出嚟」，實際解「擺脫自己陷入嘅困境」。用進行式 digging，配合 still，畫面就係仲爬緊，未上返地面。\n\n後半截 **with inflation-adjusted ticket sales 29 percent below prepandemic levels** 係 with 加名詞再加補充語嘅結構，用嚟交代伴隨住嘅事實。**inflation-adjusted** 即「經通脹調整」，係把不同年份嘅銀碼折算返同一購買力先比較；**prepandemic** 即「疫情前」。要分清楚：呢度係話經調整後仍比疫情前「低29%」，唔係「跌咗29個百分點」。同第一句嗰個「升20%」放埋一齊睇，就明白兩個數唔矛盾——一個係表面銀碼嘅升幅，一個係扣除物價同還原購買力之後，同疫情前高位嘅距離。"
     },
     {
-      "heading": "第 3 句 · 新時裝城市冒起",
-      "en": "The world is seeing new fashion cities emerge, however, including Lagos and Nairobi , as African designers become more visible at international fashion events.",
-      "zh": "不過，世界正見到新嘅時裝城市冒起，包括拉各斯同奈羅比，因為非洲設計師喺國際時裝活動上愈來愈受到注目。",
-      "explanation": "「however」呢個轉折詞一出現，就將前面兩句建立嘅單向框架扭轉過來。作者用「The world is seeing」呢個進行式，強調呢個轉變係正在發生、持續進行嘅事，唔係一次性嘅現象。「emerge」同標題嘅「emerging」互相呼應，講出呢啲城市係慢慢浮現出嚟。\n\n「including Lagos and Nairobi」用逗號隔開，好似順手舉例，但其實呢兩個城市正正係全文嘅主角。「as African designers become more visible」用「as」帶出原因，說明城市冒起同設計師曝光增加係同步發生嘅事。「visible」呢個字好重要，佢唔係話設計師之前唔存在，而係話佢哋之前唔夠「被看見」。\n\n成句語氣由前面嘅陳述轉為帶點振奮嘅觀察，作者好似想讀者留意到一個正在改變嘅趨勢。呢句亦都將焦點由「城市」轉去「設計師」，為之後討論靈感來源埋下伏筆。"
+      "heading": "第 3 句 · 一句短句，把氣氛壓低",
+      "en": "And analysts expect little or no growth in 2027.",
+      "zh": "而分析員預期2027年增長寥寥，甚至可能沒有增長。",
+      "explanation": "上一句講完荷里活仲喺深坑，呢句再補一刀：分析員睇2027年，增長好有限，甚至可能冇。**little or no** 係一個好常用嘅搭配，**little** 帶否定意味，即「好少、幾乎冇」，加埋 **or no**，語氣就係「唔多，甚至零」。\n\n留意 **analysts expect** 呢個講法。呢個係分析員嘅預期，唔係作者自己落判斷，亦唔係已經發生咗嘅事實。新聞入面見到 expect、forecast、project 呢類字，都係提醒你：呢句講緊嘅係預測，日後可能對，也可能唔對。\n\n句子得十個字左右，放喺兩句長句之後，讀起嚟好似停一停、歎一口氣。長短句交替，係英文新聞好常用嘅節奏。"
     },
     {
-      "heading": "第 4 句 · 非洲時裝展覽巡迴",
-      "en": "Read more: West Africa’s fashion designers are world leaders when it comes to producing sustainable clothes For example, the landmark Africa Fashion exhibition concluded a four-year global tour in 2026, showcasing the impact of designers from across Africa.",
-      "zh": "延伸閱讀：西非時裝設計師喺生產可持續服裝方面係世界領袖。例如，具里程碑意義嘅「非洲時裝」展覽喺2026年結束咗為期四年嘅全球巡迴，展示咗來自非洲各地設計師嘅影響力。",
-      "explanation": "開頭「Read more:」係文章嘅延伸閱讀提示，後面接住一句關於西非設計師嘅標題式句子，然後先入正題講展覽。呢種寫法喺新聞文章好常見，用嚟插入相關內容，讀者要留意「For example」之後先係作者真正想講嘅例子。\n\n「landmark」呢個字用得好重，意思係「具里程碑意義」，暗示呢個展覽唔係普通展覽，而係一個標誌性事件。「concluded a four-year global tour in 2026」講出展覽歷時四年、巡迴全球，最後喺2026年結束，呢個時間點同規模都顯示非洲時裝已經受到國際重視。\n\n「showcasing the impact of designers from across Africa」用分詞短語補充展覽嘅作用，就係展示非洲各地設計師嘅影響力。「from across Africa」強調唔係單一國家，而係整個非洲大陸，回應返前面講嘅「非洲設計師愈來愈受到注目」，用具體例子支持呢個講法。"
+      "heading": "第 4 句 · 數字出場，來源跟尾",
+      "en": "Movie theaters in North America sold an estimated $10.6 billion in tickets in 2026, up from $8.87 billion a year earlier, according to Rentrak, a data firm.",
+      "zh": "根據數據公司Rentrak的資料，北美戲院在2026年售出約106億美元的戲票，高於一年前的88.7億美元。",
+      "explanation": "呢句畀你實際數字：2026年約106億美元，一年前係88.7億美元。**an estimated** 即「估計」，提醒你個數係估算，唔係逐張飛點出嚟。你心算一吓：由88.7億升到106億，大約多咗兩成，同第一句嗰個20%對得上。\n\n中間 **up from $8.87 billion a year earlier** 係插入語，用嚟補返比較基數。**a year earlier** 即「一年前」，同前面嘅 in 2026 形成對比。呢種「主句講新數，逗號後補舊數」嘅寫法，喺財經報道好常見。\n\n最後 **according to Rentrak, a data firm** 交代數據出處。消息來源擺喺句尾，係英文新聞嘅慣例：先講最重要嘅事實，再補邊個講、根據乜。**a data firm** 係同位語，用一個短語解釋 Rentrak 係一間數據公司，唔使另開一句。"
     },
     {
-      "heading": "第 5 句 · 倫敦快閃店湧現",
-      "en": "There have also been a growing number of international pop-ups (temporary sales events) in London by brands such as Nigeria’s THIS IS US .",
-      "zh": "倫敦亦都有愈來愈多由品牌舉辦嘅國際快閃店（臨時銷售活動），例如尼日利亞嘅 THIS IS US。",
-      "explanation": "「There have also been」用現在完成式，表示由過去到現在持續累積嘅現象，「also」就將呢句同上一句嘅展覽例子並列，說明非洲時裝嘅曝光唔止展覽一種形式。「a growing number of」講數量不斷增加，語氣係觀察到一個趨勢。\n\n「pop-ups」後面用括號解釋「temporary sales events」，因為呢個詞對一般讀者可能唔算太熟，作者貼心咁加註解。快閃店嘅特點係臨時性，通常喺短時間內出現又消失，呢種形式本身就好適合品牌試水溫、製造話題。\n\n「by brands such as Nigeria’s THIS IS US」用「such as」舉例，品牌名用全大寫，顯示佢係一個品牌名稱。呢句將焦點由展覽轉去商業活動，說明非洲品牌唔單止喺文化層面受到注目，亦都開始進軍倫敦呢個傳統時裝重鎮嘅零售市場。"
+      "heading": "第 5 句 · 同一個「最強」，但加了前提",
+      "en": "Even adjusted for inflation, it was Hollywood’s strongest showing at the box office since 2019.",
+      "zh": "即使經通脹調整，這仍是荷里活自2019年以來最強勁的票房表現。",
+      "explanation": "開頭 **Even adjusted for inflation** 係讓步：即使扣埋通脹都咁講。呢句同第二句互相呼應——第二句話經通脹調整後仍低過疫情前29%，呢句就話經調整後仍然是2019年以來最好。兩個講法同時成立，因為2019年正正就係疫情前嘅高位。\n\n**showing** 喺度解「表現、成績」，唔係「放映場次」。**strongest showing** 就係最強表現。**at the box office** 係固定講法，解「票房上」。**since 2019** 表示由2019年之後計起，2019年係對上一次比佢更好嘅年份。\n\n呢句值得學嘅係作者點樣同時保持準確同正面：佢冇話「荷里活完全復甦」，只係話「係2019年以來最好」。一個 \"since\" 就劃清咗界線，唔會講多過事實。"
     },
     {
-      "heading": "第 6 句 · 品牌同百貨公司合作",
-      "en": "After debuting at London Fashion Week, Brand63Africa collaborated with Harrods, a luxury department store, on a pop-up that included designers from Ghana, Nigeria, Senegal and Kenya.",
-      "zh": "Brand63Africa 喺倫敦時裝週首次亮相之後，同豪華百貨公司 Harrods 合作舉辦快閃店，當中包括來自加納、尼日利亞、塞內加爾同肯雅嘅設計師。",
-      "explanation": "「After debuting at London Fashion Week」用「After」帶出時間先後，講品牌先喺倫敦時裝週首次亮相，然後先有之後嘅合作。「debuting」呢個字帶有「初次登場」嘅意味，暗示呢個品牌正式踏入國際舞台。\n\n「collaborated with Harrods」講合作對象係 Harrods，後面用「a luxury department store」同位語解釋，等唔熟悉嘅讀者知道 Harrods 係咩來頭。豪華百貨公司呢個定位好重要，因為佢代表高端零售市場，非洲品牌能夠同佢合作，顯示地位提升。\n\n「on a pop-up that included designers from Ghana, Nigeria, Senegal and Kenya」講快閃店嘅內容，列出四個國家嘅設計師，顯示呢個唔係單一國家嘅事，而係跨國合作。呢句用具體品牌同具體合作例子，將上一句講嘅「愈來愈多快閃店」落實到一個真實個案。"
+      "heading": "第 6 句 · 有人真係好開心",
+      "en": "What a glorious year 2026 has been! Adam Aron, the chief executive of AMC Entertainment, the world’s largest multiplex operator, wrote on social media on Monday.",
+      "zh": "「2026年真是輝煌的一年！」全球最大影城營運商AMC Entertainment行政總裁Adam Aron周一在社交媒體寫道。",
+      "explanation": "原文呢句由直接引語開頭，引號括住嗰句說話；呢度為咗配合網站格式，引文省去咗最外面嘅引號，字詞同次序都照原文。引號入面係感嘆句：**What a glorious year 2026 has been!** 呢個句型係 What a 加形容詞加名詞，再加主語同動詞，用嚟表達強烈感受。**glorious** 解輝煌、美好到不得了。動詞用 **has been**，係因為講嘅人企喺年尾回望成個2026年。\n\n要分清楚：呢句係 Adam Aron 嘅個人讚嘆，唔係作者嘅結論。作者只係用 **wrote on social media** 中性交代佢喺邊度講，冇跟住附和。\n\n後面一連串逗號，係同位語層層補身份：Adam Aron 係 AMC Entertainment 嘅 chief executive，而 AMC 係 the world's largest multiplex operator（全球最大多廳影城營運商）。**multiplex** 指一間戲院入面有好多個放映廳。按原文頁日期（2027年1月1日，周五）推算，呢度講嘅 Monday 應該係2026年12月28日。"
     },
     {
-      "heading": "第 7 句 · 非洲設計師受讚賞",
-      "en": "African designers are being celebrated for their use of traditional craftsmanship, sustainable practices and innovative designs.",
-      "zh": "非洲設計師因為佢哋對傳統工藝嘅運用、可持續做法同創新設計而受到讚賞。",
-      "explanation": "「are being celebrated for」用現在進行式被動語態，強調呢個讚賞係持續發生緊嘅事，唔係一次性。「celebrated」呢個字比「praised」更有份量，帶有公開表揚、受到注目嘅意思。\n\n後面列出三個原因：「traditional craftsmanship」、「sustainable practices」同「innovative designs」。呢三個詞語並列，分別代表傳統、環保同創新，顯示非洲設計師唔係單靠一種賣點，而係同時具備多方面嘅優勢。留意「craftsmanship」強調手工藝嘅技巧同質素，唔係單純講「手工」。\n\n呢句其實係對前面幾個例子嘅總結，解釋點解非洲設計師會受到國際注目。作者用「celebrated」而唔係「known」，語氣帶有肯定同欣賞，亦都暗示呢種讚賞係對佢哋實力嘅認可，唔係單純嘅異國情調。"
+      "heading": "第 7 句 · 回到2020年，那個斷點",
+      "en": "Moviegoing collapsed in 2020, when the pandemic forced most theaters to close for long periods.",
+      "zh": "2020年，疫情迫使大多數戲院長時間停業，觀影活動隨之崩潰。",
+      "explanation": "**Moviegoing** 係動名詞當名詞用，指「去戲院睇戲」呢個整體活動，唔係單指某一場戲。**collapsed** 解崩塌、急劇萎縮，力度比 fell 大好多，配合2020年疫情停工停業嘅情況，用字好準。\n\n**when** 引導嘅部分係非限定關係子句，補充說明2020年發生咩事：疫情迫使大部分戲院長時間關門。**forced most theaters to close** 係 force 加受詞加 to 不定詞，即「迫使……做……」；**for long periods** 係「持續好長嘅時間」，唔係一次半次。\n\n呢句係成段嘅時間起點。之後講嘅復甦、停滯、反彈，全部都由呢個2020年嘅低位計起。"
     },
     {
-      "heading": "第 8 句 · 舊觀念需要挑戰",
-      "en": "So, old understandings of where fashion knowledge is created need to be challenged.",
-      "zh": "所以，關於時裝知識喺邊度創造嘅舊有理解需要受到挑戰。",
-      "explanation": "「So」呢個字將前面嘅例子同論點連起來，表示呢句係一個結論。「old understandings」指嘅係第一、二句講嘅嗰種「時裝知識由全球北方創造」嘅睇法，作者用「old」呢個字，暗示呢種睇法已經過時。\n\n「need to be challenged」用被動語態，語氣係一種呼籲，唔係命令。「challenged」呢個字好有力，意思係要質疑、挑戰，而唔係單純「更新」或者「補充」。作者認為舊觀念唔單止唔完整，而係需要被正面質疑。\n\n成句好短，但係全文嘅轉折點，由描述現象轉為提出主張。作者用「So」收束前面嘅例子，再用「need to be challenged」帶出自己嘅立場，語氣堅定但唔算激烈，係學術文章常見嘅論證方式。"
+      "heading": "第 8 句 · 復甦為何走得慢",
+      "en": "Since then, the recovery has been hampered by labor strikes, a diminished supply of movies and changing viewing habits.",
+      "zh": "自那時起，復甦一直受到工潮、電影供應減少以及觀影習慣改變所阻礙。",
+      "explanation": "**Since then** 配現在完成式 **has been hampered**，表示由2020年一直到而家，件事都係咁。**be hampered by** 解「受……阻礙、拖累」，帶住「行得唔順」嘅意思，但唔係完全停低。\n\n作者列三樣嘢：**labor strikes**（工潮）、**a diminished supply of movies**（電影供應減少）、**changing viewing habits**（觀影習慣改變）。**diminished** 係過去分詞當形容詞，解「縮減咗嘅」；**supply** 喺度指上映嘅戲有幾多。三個名詞短語並列，最後一個前面唔加 the，直接跟 and，係英文並列嘅常見做法。\n\n呢句係作者對原因嘅整理，用被動式將重點放喺「復甦」身上：唔係復甦唔想快，而係被幾樣嘢拖住。"
     },
     {
-      "heading": "第 9 句 · 本地時裝嘅想像",
-      "en": "But when people talk about “local fashion”, they often imagine fashion designers drawing inspiration from their immediate surroundings and their cultural background.",
-      "zh": "但係當人們講起「本地時裝」，佢哋通常會想像時裝設計師從身邊環境同文化背景攞靈感。",
-      "explanation": "「But」呢個轉折詞將話題由「挑戰舊觀念」轉去另一個相關問題，就係大家點樣理解「本地時裝」。「local fashion」加咗引號，表示作者想特別審視呢個詞語嘅用法，暗示佢可能帶有某種預設。\n\n「they often imagine」用「often」表示呢個係常見但唔一定正確嘅想像。「drawing inspiration from」用分詞短語講設計師嘅靈感來源，「immediate surroundings」指身邊環境，「cultural background」指文化背景，兩者都係好貼身、好直接嘅來源。\n\n呢句其實係為下一句鋪路，因為作者想指出呢種想像對非洲設計師嚟講可能構成壓力。用「imagine」而唔係「know」，已經暗示呢種理解係一種想像出嚟嘅框架，未必符合現實。"
+      "heading": "第 9 句 · 「徘徊」是甚麼狀態",
+      "en": "After an initial bounce, annual ticket sales hovered around $9 billion from 2023 through 2025.",
+      "zh": "經歷最初一輪反彈後，2023至2025年的年度票房一直在約90億美元上下徘徊。",
+      "explanation": "**initial bounce** 解「最初嘅反彈」，即跌到谷底之後第一輪回升。**hovered around** 好形象：**hover** 本義係盤旋、懸浮，用喺數字度就係「喺某個水平上下浮動，唔大升又唔大跌」。**around $9 billion** 即「大約90億左右」。\n\n**from 2023 through 2025** 留意係 **through**，包括2023同2025兩年，三年都計埋。呢個「約90億」同第4句嘅88.7億對得上：2025年正正就係咁上下。\n\n成句同第1句嘅「急升20%」形成對照：之前三年都係橫行，所以2026年一升，就特別顯眼。"
     },
     {
-      "heading": "第 10 句 · 對非洲設計師嘅刻板印象",
-      "en": "For African designers, this expectation can be even greater, leading to stereotypes and narrow expectations such as using so-called African fabrics (like Dutch wax prints ).",
-      "zh": "對非洲設計師嚟講，呢種期望可以更大，導致刻板印象同狹窄嘅期望，例如使用所謂嘅非洲布料（好似荷蘭蠟染布）。",
-      "explanation": "「For African designers」將焦點轉去非洲設計師，「this expectation」指上一句講嘅「從身邊環境同文化背景攞靈感」嘅期望。「can be even greater」用「even」表示對非洲設計師嘅期望比一般設計師更大，呢個比較係含蓄但重要嘅。\n\n「leading to stereotypes and narrow expectations」用分詞短語講後果，「stereotypes」係刻板印象，「narrow expectations」係狹窄嘅期望，兩個詞並列，強調呢種期望唔單止簡化，仲限制咗設計師嘅發揮空間。\n\n「such as using so-called African fabrics (like Dutch wax prints)」用例子說明，「so-called」呢個字帶有質疑意味，暗示所謂「非洲布料」其實未必真係非洲出產，荷蘭蠟染布就係一個好例子，佢雖然喺非洲好流行，但起源同生產都同荷蘭有關。呢個例子巧妙咁揭示「非洲布料」呢個標籤本身嘅複雜性。"
+      "heading": "第 10 句 · 作者自己問一句",
+      "en": "What changed in 2026?",
+      "zh": "2026年有甚麼改變？",
+      "explanation": "呢句得五個字，獨立成段，係作者自己設問，用嚟轉去下一個部分：究竟2026年發生咩事，令票房由橫行變成急升。\n\n新聞寫作好鍾意用呢種短問句做過渡，好處係讀者會自然想知答案，跟住落去睇。呢度係文章向讀者提出嘅問題，答案就喺下一句開始。"
     },
     {
-      "heading": "第 11 句 · 靈感來源多元",
-      "en": "While designers may be deeply rooted in their local culture, their knowledge and sources of inspiration can come from many places.",
-      "zh": "雖然設計師可能深深植根於本地文化，但佢哋嘅知識同靈感來源可以來自好多地方。",
-      "explanation": "「While」呢個字帶出讓步關係，先承認設計師同本地文化有深厚連結，然後再轉去講靈感來源嘅多元。「deeply rooted in」係一個好形象嘅講法，好似植物扎根咁，強調連結嘅深度同穩固。\n\n「their knowledge and sources of inspiration」將「知識」同「靈感來源」並列，講明兩者都可以來自好多地方。「can come from many places」用「can」表示可能性，語氣唔係絕對，但清楚表達作者嘅立場：靈感唔應該被局限喺本地文化。\n\n呢句係對上一句嘅回應，作者唔係否認設計師同本地文化嘅關係，而係想指出呢個關係唔應該變成唯一嘅期望。用「While」開頭，語氣比較平衡，唔會顯得完全否定本地文化嘅重要性。"
+      "heading": "第 11 句 · 第一個原因：觀眾看厭了",
+      "en": "For starters, superhero fatigue seemed to dissipate.",
+      "zh": "首先，觀眾對超級英雄片的疲勞似乎有所消退。",
+      "explanation": "**For starters** 係「首先、先講第一樣」，比 firstly 口語化，通常用嚟列原因或者論點。**superhero fatigue** 解「超級英雄疲勞」，即觀眾睇得太多同類電影而厭倦。**fatigue** 本來係生理上嘅疲勞，借嚟講市場或者觀眾嘅厭倦感，係近年娛樂新聞好常見嘅講法。\n\n**seemed to** 好值得留意：似乎、好似。作者冇斷定觀眾真係重新愛上超級英雄片，只係從數字觀察到疲勞似乎退咗。**dissipate** 解消散，好似霧氣散開咁，比 disappear 溫和，亦帶「慢慢散去」嘅感覺。\n\n呢句係答案嘅第一點，跟住兩句就用實際數字支持。"
     },
     {
-      "heading": "第 12 句 · 研究團隊嘅專業背景",
-      "en": "Read more: Why the V&A’s new Africa Fashion exhibition is important – and long overdue My colleagues Roberta Comunian, Eka Ikpe and I bring together expertise in creative economies and development economics in Africa.",
-      "zh": "延伸閱讀：點解 V&A 新嘅非洲時裝展覽咁重要——而且早就應該有。我嘅同事 Roberta Comunian、Eka Ikpe 同我結合咗創意經濟同非洲發展經濟學嘅專業知識。",
-      "explanation": "開頭又係「Read more:」嘅延伸閱讀提示，後面接住一句關於 V&A 展覽嘅標題式句子，然後先入正題講作者團隊嘅背景。呢種寫法同第 4 句類似，都係用延伸閱讀插入相關內容，讀者要留意「My colleagues」之後先係作者想講嘅重點。\n\n「My colleagues Roberta Comunian, Eka Ikpe and I」列出作者同兩位同事嘅名字，顯示呢篇文章係基於一個研究團隊嘅工作。「bring together expertise in」講佢哋結合咗兩方面嘅專業知識，「creative economies」係創意經濟，「development economics in Africa」係非洲發展經濟學。\n\n呢句交代咗作者嘅研究背景，等讀者知道文章嘅觀點係建基於學術研究，唔係純粹個人意見。用「bring together」呢個詞，強調團隊合作同跨領域嘅特點，亦都暗示文章會從經濟同發展嘅角度去分析非洲時裝。\n\n\n- **emerging**：冒起緊、開始受到注目，唔係話啱啱出現，而係慢慢由邊緣走向中心。\n- **the global north**：全球北方，社會科學用語，泛指歐美等發達地區，唔係單指地理上嘅北方。\n- **pop-ups**：快閃店，臨時性嘅銷售活動，通常喺短時間內出現又消失。\n- **craftsmanship**：工藝、手工藝技巧，強調手工製作嘅質素同技術。\n- **stereotypes**：刻板印象，對某個群體過度簡化嘅固定睇法。\n- **so-called**：所謂嘅，帶有質疑意味，暗示個標籤未必準確。"
+      "heading": "第 12 句 · 兩部大片，合共十六億",
+      "en": "Spider-Man: Brand New Day and Avengers: Doomsday — the year’s No. 1 and No. 2 movies — took in more than $1.6 billion in North American ticket sales between them.",
+      "zh": "《Spider-Man: Brand New Day》與《Avengers: Doomsday》——該年票房第一及第二的電影——合共在北美錄得超過16億美元票房。",
+      "explanation": "原文用引號括住兩個片名；為配合網站引文格式，呢度省去咗引號，字詞同次序照原文。兩個片名之後，用破折號插入 **the year's No. 1 and No. 2 movies**，即係全年票房排第一同第二。呢個插入語唔係主句成分，讀嘅時候可以暫時跳過，先讀主幹：兩部片合共收入超過16億美元。\n\n**took in** 喺度解「收入、進帳」，講票房最常用。**between them** 係關鍵：兩部片加埋一齊計，唔係每部16億。**more than** 即「超過」，所以係一個下限，唔係實數。\n\n同第1句嘅「超級英雄續集」對返：呢兩部正正就係續集，作者用數字證明呢類片仍然有市場。"
+    },
+    {
+      "heading": "第 13 句 · 一半是怎樣的一半",
+      "en": "A year earlier, the two biggest hits, A Minecraft Movie and Lilo & Stitch, took in roughly half as much ($848 million).",
+      "zh": "一年前，兩部最大賣座片《A Minecraft Movie》和《Lilo & Stitch》合共收入大約只有一半（8.48億美元）。",
+      "explanation": "原文兩個片名用引號括住；為配合網站引文格式，呢度省去咗引號，字詞同次序照原文。**A year earlier** 帶你返去2025年，同上一句嘅2026年比較。**the two biggest hits** 同上一句嘅 No. 1 and No. 2 movies 對應，都係指全年最賣座嘅兩部。**hits** 喺娛樂版解「賣座作品」，同動詞 hit（達到）唔同用法。\n\n**roughly half as much** 係「大約一半咁多」。英文比較可以省去比較對象，呢度嘅 half as much 係對上一句嗰16億幾講。括號入面嘅 **$848 million** 就係實際數字，方便你核對：8.48億大約就係16億幾嘅一半。作者用 **roughly** 而唔係 exactly，係因為16億幾本身係「超過」，唔係精確數。\n\n讀到呢度，文章頁可見嘅正文就完咗。之後嘅內容受付費牆限制，我哋冇取得，所以唔會估作者仲會列咩原因，亦唔會代佢總結全文。"
     }
   ],
   "extras": [
     {
       "heading": "先一齊睇標題",
-      "text": "**中文標題：拉各斯同奈羅比冒起成時裝城市，設計師嘅靈感從何而來？**\n\n呢個標題一開頭就點出兩個非洲城市——尼日利亞嘅拉各斯同肯雅嘅奈羅比，話佢哋係「emerging fashion cities」，即係冒起緊、開始受到注目嘅時裝城市。用「emerging」呢個字好有意思，佢唔係話呢啲城市啱啱出現，而係話佢哋正喺國際舞台上嶄露頭角，慢慢由邊緣走向中心。\n\n第二句用問號收尾，問設計師嘅靈感從何而來，呢個問題睇落簡單，但其實暗藏挑戰。因為一般人講起時裝靈感，好自然會諗起倫敦、巴黎、米蘭呢啲傳統時裝之都，而家標題偏偏將焦點轉去非洲城市，等讀者重新思考「靈感」同「時裝知識」究竟係邊度嚟。\n\n成個標題嘅語氣係好奇得嚟帶點反問，唔係單純介紹兩個城市咁簡單，而係想引導讀者質疑既有嘅觀念。佢用「Where do designers find their inspiration?」而唔係直接講答案，就係想讀者帶住呢條問題睇落去，慢慢發現原來時裝靈感嘅來源比想像中多元。",
+      "text": "呢個標題分成兩截，中間用一個 **But** 隔開。前半截先報喜：電影票房創下七年新高。後半截即刻收一收：不過，呢場慶祝可能好短。\n\n留意 **Hit a 7-Year High** 呢個講法。**hit** 喺財經同新聞英文裏面好常見，配一個水平或者紀錄，就係「達到、創下」咁解，例如 hit a record、hit a low。**a seven-year high** 係「七年以來最高位」，重點係同過去七年比較，唔係話升咗七年。\n\n後半句嘅 **May Be Brief** 亦要留意。**may** 唔係「會」，而係「可能」；作者冇斷定慶祝一定好快完，只係留咗個餘地。**celebration** 喺度亦唔係真係開香檳，而係指荷里活因為票房回升而高興。標題先畀你一個好消息，再用一個轉折提醒你唔好開心得太早，成篇文就係圍住呢個反差展開。",
       "position": "before"
+    },
+    {
+      "heading": "讀完，將幾句連返埋",
+      "text": "2026年北美票房急升兩成，約106億美元，係2019年以來經通脹調整後最強嘅一年，但分析員預期2027年增長有限。文章解釋2026年點解會有突破，第一個原因係超級英雄片疲勞消退，兩部大片合共收超過16億美元，差不多係前一年兩部最大賣座片嘅一倍。以上只係付費牆前可見嘅首13句，之後嘅內容未取得。",
+      "position": "after"
+    },
+    {
+      "heading": "如果今日只記幾樣",
+      "text": "- **stagnation**：停滯不前，唔一定係跌，但冇乜增長。\n- **surge**：急升，用嚟講數字或價格突然向上衝。\n- **dig oneself out of a deep hole**：從自己陷入嘅困境中慢慢爬返出嚟。\n- **inflation-adjusted**：經通脹調整，把唔同年份嘅金額折算返同一購買力先比較。\n- **hamper**：阻礙、拖累，令事情行得唔順。\n- **hover around**：喺某個水平上下徘徊，唔大升又唔大跌。\n- **dissipate**：消散，好似霧氣咁慢慢散去。\n- **take in**：收入、進帳，講票房最常用。",
+      "position": "after"
+    },
+    {
+      "heading": "想試寫，就由一件小事開始",
+      "text": "下面三條係自擬練習句型，唔係報道原句，你可以換成自己嘅題材試寫：\n\n1. **After years of …, … surged … — a rise fueled by …** — 先講長期停滯，再講急升，最後用破折號補原因。\n2. **But … is still …, with … below … levels.** — 先承認有改善，再用 with 補一個仍然落後嘅事實。\n3. **Even adjusted for …, it was the …est … since ….** — 先讓步，再用 since 劃清「對上一次更好係幾時」。",
+      "position": "after"
     }
   ],
   "glossary": [
     {
-      "word": "emerging",
-      "note": "冒起緊、開始受到注目，唔係話啱啱出現，而係慢慢由邊緣走向中心。"
+      "word": "stagnation",
+      "note": "停滯不前，唔一定係跌，但冇乜增長。"
     },
     {
-      "word": "the global north",
-      "note": "全球北方，社會科學用語，泛指歐美等發達地區，唔係單指地理上嘅北方。"
+      "word": "surge",
+      "note": "急升，用嚟講數字或價格突然向上衝。"
     },
     {
-      "word": "pop-ups",
-      "note": "快閃店，臨時性嘅銷售活動，通常喺短時間內出現又消失。"
+      "word": "dig oneself out of a deep hole",
+      "note": "從自己陷入嘅困境中慢慢爬返出嚟。"
     },
     {
-      "word": "craftsmanship",
-      "note": "工藝、手工藝技巧，強調手工製作嘅質素同技術。"
+      "word": "inflation-adjusted",
+      "note": "經通脹調整，把唔同年份嘅金額折算返同一購買力先比較。"
     },
     {
-      "word": "stereotypes",
-      "note": "刻板印象，對某個群體過度簡化嘅固定睇法。"
+      "word": "hamper",
+      "note": "阻礙、拖累，令事情行得唔順。"
     },
     {
-      "word": "so-called",
-      "note": "所謂嘅，帶有質疑意味，暗示個標籤未必準確。"
+      "word": "hover around",
+      "note": "喺某個水平上下徘徊，唔大升又唔大跌。"
+    },
+    {
+      "word": "dissipate",
+      "note": "消散，好似霧氣咁慢慢散去。"
+    },
+    {
+      "word": "take in",
+      "note": "收入、進帳，講票房最常用。"
     }
   ]
 }
