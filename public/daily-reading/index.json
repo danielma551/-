@@ -2,6 +2,24 @@
   "schemaVersion": 1,
   "articles": [
     {
+      "id": "daily-2027-01-05",
+      "date": "2027-01-05",
+      "title": "I Investigated Child Deaths in a Faith-Healing Sect. Oregon Offers One Way to Prevent Them.",
+      "titleZh": "山坡上嘅墓園",
+      "source": "ProPublica",
+      "publishedDate": "2026-12-31",
+      "authors": [
+        "<![CDATA[Audrey Dutton]]>"
+      ],
+      "url": "https://www.propublica.org/article/faith-healing-child-deaths-oregon-idaho",
+      "verification": "unverified",
+      "notice": "來源：ProPublica（免費全文）。以原文頁所載資料為準；翻譯與講解由 AI 整理，未經人工核閱。",
+      "sentenceCount": 10,
+      "articlePath": "/daily-reading/2027-01-05.json",
+      "markdownPath": "/daily-reading/2027-01-05.md",
+      "revision": "2743e3913b3c80b6"
+    },
+    {
       "id": "daily-2027-01-04",
       "date": "2027-01-04",
       "title": "Meet Kelvin – the thousand-kilometre wave you’ve never heard of",
