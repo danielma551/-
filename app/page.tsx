@@ -36,6 +36,7 @@ import { parseEpubClientSide } from './utils/epubParser'
 import { addTrack, addYouTubeTrack, listTracks, deleteTrack, MusicTrack } from './utils/musicDB'
 import CharacterGraph from './components/CharacterGraph'
 import NotesPanel from './components/NotesPanel'
+import RemittanceCenter from './components/RemittanceCenter'
 import { EXTERNAL_BOOK_ID, syncPublishedReadings, addRecentReading, rewriteRecentReading } from './utils/externalReading'
 import { dailyFolderContents, dailyReadingResumeIndex, loadDailyManifest, readingDate, readingDateAhead, type DailyReadingMeta } from './utils/dailyReading'
 import { openReviewBook } from './utils/reviewBook'
@@ -239,7 +240,7 @@ export default function Home() {
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null)
   const [showMusicList, setShowMusicList] = useState(false)
   const [showTools, setShowTools] = useState(false)           // 頂部「工具」選單
-  const [homeTab, setHomeTab] = useState<'shelf' | 'today' | 'records'>('shelf')  // 首頁分頁：書架／今日／紀錄
+  const [homeTab, setHomeTab] = useState<'shelf' | 'today' | 'records' | 'remittance'>('shelf')  // 首頁分頁：書架／今日／紀錄／匯款中心
   const [openBookMenuId, setOpenBookMenuId] = useState<string | null>(null)       // 書封「···」選單
   const [statsTab, setStatsTab] = useState<'trend' | 'heat' | 'speed'>('trend')  // 統計分頁
   const [isSavingMusic, setIsSavingMusic] = useState(false)
@@ -1225,13 +1226,14 @@ export default function Home() {
             </div>
           )}
 
-          {/* 首頁分頁導覽：書架 / 今日 / 紀錄 */}
+          {/* 首頁分頁導覽：書架 / 今日 / 紀錄 / 匯款中心 */}
           <nav aria-label="主要分頁" className="mb-7 flex items-center justify-between gap-3 flex-wrap">
             <div className="cc-tabs" role="tablist">
               {([
                 ['shelf', '書架'],
                 ['today', '今日'],
                 ['records', '紀錄'],
+                ['remittance', '匯款中心'],
               ] as const).map(([key, label]) => (
                 <button
                   key={key}
@@ -1755,6 +1757,9 @@ export default function Home() {
               </section>
             </div>
           )}
+
+          {/* ── 匯款中心分頁：上傳及管理匯款回覆模板 ── */}
+          {homeTab === 'remittance' && <RemittanceCenter />}
         </div>
       ) : (
         <Reader
